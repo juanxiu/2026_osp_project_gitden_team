@@ -41,10 +41,10 @@
             <a class="header-category" href="#"><img src="../assets/grid.svg" width="16" height="16" alt="">전체 카테고리</a>
             <span class="divider-vertical"></span>
             <div class="header-menu">
-                <a class="is-active" href="../product_list.html">추천 작품</a>
+                <a href="../product_list.html">추천 작품</a>
                 <a href="#">주제별 모음</a>
                 <a href="#">아티클</a>
-                <a class="header-menu__roulette" href="roulette.html">오늘의 룰렛</a>
+                <a class="is-active" href="roulette.html">오늘의 룰렛</a>
             </div>
         </nav>
     </header>
@@ -54,10 +54,17 @@
             <h1>오늘의 룰렛</h1>
             <p class="roulette-subtitle">작은 행운으로, 내 공간을 더 특별하게.</p>
 
-            <img class="roulette-img" src="../static/images/roulette_wheel.png"
-                 alt="룰렛 이미지 (튤립 화분, 포근방석, 햇살창문, 꽝)">
+            <div class="roulette-panel">
+                <div class="roulette-stage">
+                    <div class="roulette-stage-layers">
+                        <img class="shadow" src="../static/images/roulette-stage/roulette-shadow.svg" alt="" style="--x: 8px; --y: 374px">
+                        <img class="wheel" id="rouletteWheel" src="../static/images/roulette-stage/roulette-wheel.svg" alt="오늘의 룰렛" style="--x: 0px; --y: 20px">
+                        <img class="pin" src="../static/images/roulette-stage/roulette-pin.svg" alt="" style="--x: 163px; --y: 0px">
+                    </div>
+                </div>
+            </div>
 
-            <p class="roulette-message">오늘의 행운을 확인해 보세요.</p>
+            <p class="roulette-message">오늘의 행운을 확인해 보세요!</p>
             <button class="roulette-button" type="button" aria-haspopup="dialog">룰렛 돌리기</button>
             <p class="roulette-hint">꽝 또는 꾸미기 아이템 중 하나를 만나요.</p>
         </section>
@@ -85,6 +92,16 @@
                 <img src="../static/images/roulette-results/tulip-right-tulip.svg" alt="" style="--x: 50.66%; --y: 23.87%">
                 <img src="../static/images/roulette-results/tulip-flowerpot.svg" alt="" style="--x: 32.65%; --y: 58.24%">
                 <img src="../static/images/roulette-results/tulip-sparkles.svg" alt="" style="--x: 22.94%; --y: 22.94%">
+            </div>
+        </div>
+        <div class="roulette-result-art" data-result-art="cushion" aria-hidden="true" hidden>
+            <div class="roulette-art-layers">
+                <img src="../static/images/roulette-results/cushion.svg" alt="" style="--x: 50%; --y: 50%; translate: -50% -50%; width: 70%; height: auto">
+            </div>
+        </div>
+        <div class="roulette-result-art" data-result-art="window" aria-hidden="true" hidden>
+            <div class="roulette-art-layers">
+                <img src="../static/images/roulette-results/window.svg" alt="" style="--x: 50%; --y: 50%; translate: -50% -50%; width: 70%; height: auto">
             </div>
         </div>
         <p id="roulette-result-message"></p>
