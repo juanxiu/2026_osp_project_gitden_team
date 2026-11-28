@@ -35,13 +35,23 @@
     result.showModal();
   }
 
+  const SLICE = 360 / wheel.length; 
   let rotation = 0; 
+
   spin.addEventListener("click", () => {
     startSpinning();
-    const reward = wheel[Math.floor(Math.random() * wheel.length)];
-    rotation += 360 * 3 + Math.random() * 360;
-    wheelImage.style.transform = `rotate(${rotation}deg)`;
 
+    const index = Math.floor(Math.random() * wheel.length);
+    const reward = wheel[index];
+
+    const target = (360 - index * SLICE) % 360; 
+    const jitter = (Math.random() - 0.5) * 40;
+    const current = rotation % 360;
+    let delta = target + jitter - current;
+    if (delta < 0) delta += 360;
+    rotation += 360 * 3 + delta;
+
+    wheelImage.style.transform = `rotate(${rotation}deg)`;
     wheelImage.addEventListener("transitionend", () => showResult(reward), { once: true });
 
     result.addEventListener("close", stopSpinning);
