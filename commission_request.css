@@ -157,6 +157,13 @@ img {
   font-weight: 500;
   line-height: 20px;
 }
+.header-menu a:hover {
+  color: var(--text);
+}
+.header-menu .header-menu-roulette {
+  color: var(--text);
+  font-weight: 700;
+}
 
 /* ---------- 본문: 가운데 정렬된 2단 ---------- */
 .commission {
@@ -325,6 +332,26 @@ textarea::placeholder {
 }
 .submit:hover {
   background: var(--box-bg);
+}
+
+/* ---------- 선택한 참고 이미지 미리보기 ---------- */
+.upload-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.upload-preview:empty {
+  display: none;
+}
+.upload-preview img {
+  width: 72px;
+  height: 72px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  object-fit: cover;
 }
 
 /* ---------- 푸터 ---------- */

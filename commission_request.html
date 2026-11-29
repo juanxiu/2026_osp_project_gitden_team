@@ -17,8 +17,8 @@
     <!-- 공통 헤더 (로그인 후) -->
     <header class="site-header">
       <div class="header-top">
-        <div class="header-brand"><a class="logo" href="#">깃든마켓</a></div>
-        <form class="header-search" role="search">
+        <div class="header-brand"><a class="logo" href="product_list.html">깃든마켓</a></div>
+        <form class="header-search" role="search" action="product_list.html">
           <input
             type="search"
             placeholder="머그가 필요한 순간"
@@ -61,15 +61,16 @@
         </nav>
       </div>
       <nav class="header-bottom" aria-label="작품 탐색">
-        <a class="header-category" href="#"
+        <a class="header-category" href="product_list.html#collections"
           ><img src="assets/grid.svg" width="18" height="18" alt="" />전체
           카테고리</a
         >
         <span class="divider-vertical"></span>
         <div class="header-menu">
-          <a href="#">추천 작품</a>
-          <a href="#">주제별 모음</a>
-          <a href="#">아티클</a>
+          <a href="product_list.html#featured">추천 작품</a>
+          <a href="product_list.html#collections">주제별 모음</a>
+          <a href="product_list.html#article">아티클</a>
+          <a class="header-menu-roulette" href="templates/roulette.html">오늘의 룰렛</a>
         </div>
       </nav>
     </header>
@@ -158,6 +159,7 @@
               <span>이미지 추가</span>
             </label>
             <p class="hint">최대 3장까지 올릴 수 있어요.</p>
+            <ul class="upload-preview" aria-label="선택한 참고 이미지"></ul>
             <p class="request-error" role="alert"></p>
           </div>
 
