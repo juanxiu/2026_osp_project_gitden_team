@@ -10,6 +10,7 @@
     />
     <link rel="stylesheet" href="commission_request.css" />
     <link rel="stylesheet" href="static/css/preview-dialog.css" />
+    <script src="static/js/commission-database.js" defer></script>
     <script src="static/js/product-preview.js" defer></script>
     <script src="static/js/commission-preview.js" defer></script>
   </head>
@@ -175,6 +176,13 @@
       <form class="preview-dialog-actions" method="dialog">
         <a class="preview-dialog-button" href="templates/product_detail.html?product=linen" data-product-link>상품 상세로</a>
         <button class="preview-dialog-button preview-dialog-primary" autofocus>확인</button>
+      </form>
+    </dialog>
+    <dialog class="preview-dialog" id="login-required" aria-labelledby="login-required-title">
+      <h2 id="login-required-title">로그인이 필요해요</h2>
+      <p>요청을 저장하려면 로그인해 주세요.</p>
+      <form class="preview-dialog-actions" method="dialog">
+        <button class="preview-dialog-button preview-dialog-primary" autofocus>로그인하러 가기</button>
       </form>
     </dialog>
 
