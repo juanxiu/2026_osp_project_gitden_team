@@ -5,13 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{{ product.name }} | 깃든 마켓</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='product/css/product.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='product/css/market-header.css') }}" />
     <script src="{{ url_for('static', filename='product/js/product-detail.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='product/js/product-back.js') }}" defer></script>
   </head>
   <body data-product-page="detail">
+    {% include "product/market_header.html" %}
     <main>
       <div class="pg">
         <div class="pg-back">
-          <a href="{{ url_for('products.index') }}">
+          <a href="{{ url_for('products.index') }}" data-back>
             <svg
               width="20"
               height="18"

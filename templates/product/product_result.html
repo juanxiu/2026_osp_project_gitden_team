@@ -5,12 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>등록 결과 · {{ product.name }} | 깃든 마켓</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='product/css/product.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='product/css/market-header.css') }}" />
+    <script src="{{ url_for('static', filename='product/js/product-back.js') }}" defer></script>
   </head>
   <body>
+    {% include "product/market_header.html" %}
     <main>
       <div class="pg">
         <div class="pg-back">
-          <a href="{{ url_for('products.register') }}">
+          <a href="{{ url_for('products.register') }}" data-back>
             <svg
               width="20"
               height="18"

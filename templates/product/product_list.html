@@ -8,16 +8,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='product/css/product-list.css') }}" />
   </head>
   <body class="catalog-page">
-    <header class="market-header catalog-container">
-      {% include "product/market_header.html" %}
-      <nav class="catalog-nav" aria-label="작품 탐색">
-        <a href="#collections"><img src="/assets/grid.svg" alt="" />전체 카테고리</a>
-        <a href="#featured" aria-current="page">추천 작품</a>
-        <a href="#collections">주제별 모음</a>
-        <a href="#article">아티클</a>
-        <a class="catalog-register" href="{{ url_for('products.register') }}">상품 등록</a>
-      </nav>
-    </header>
+    {% with current = "list" %}{% include "product/market_header.html" %}{% endwith %}
     {% macro product_card(product) -%}
     <li>
       <a class="catalog-product" href="{{ url_for('products.detail', product_id=product.id) }}">

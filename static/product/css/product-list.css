@@ -47,35 +47,6 @@
   white-space: nowrap;
 }
 
-.catalog-nav {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 16px;
-  min-height: 49px;
-}
-
-.catalog-nav a {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 8px;
-}
-
-.catalog-nav a:first-child {
-  margin-right: 4px;
-  padding-left: 0;
-}
-
-.catalog-nav [aria-current] {
-  border-bottom: 2px solid var(--ink);
-}
-
-.catalog-nav .catalog-register {
-  margin-left: auto;
-}
-
 .catalog-banners {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

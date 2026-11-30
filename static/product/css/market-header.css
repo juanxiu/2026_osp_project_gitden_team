@@ -1,4 +1,13 @@
+/* 상품 페이지 공통 헤더 (templates/product/market_header.html) */
+body {
+  margin: 0;
+}
+
 .market-header {
+  box-sizing: border-box;
+  width: min(1280px, calc(100% - 48px));
+  margin-inline: auto;
+  font-family: Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   --market-ink: #191919;
   --market-muted: #595959;
   --market-line: #e4e4e1;
@@ -6,6 +15,16 @@
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
+}
+
+.market-header *,
+.market-header *::before,
+.market-header *::after {
+  box-sizing: border-box;
+}
+
+.market-header img {
+  display: block;
 }
 
 .market-header a {
@@ -33,10 +52,6 @@
   line-height: 38px;
   letter-spacing: -1.25px;
   white-space: nowrap;
-}
-
-.market-header--register .market-logo {
-  flex-basis: 150px;
 }
 
 .market-search {
@@ -149,4 +164,44 @@
 a.market-trending {
   color: inherit;
   text-decoration: none;
+}
+
+.market-search input:focus {
+  outline: none;
+}
+
+.market-search:focus-within {
+  border-color: var(--market-ink);
+}
+
+/* 아래 줄: 전체 카테고리 · 추천 작품 · 주제별 모음 · 아티클 · 상품 등록 */
+.market-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  min-height: 49px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.market-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 8px;
+}
+
+.market-nav a:first-child {
+  margin-right: 4px;
+  padding-left: 0;
+}
+
+.market-nav [aria-current] {
+  border-bottom: 2px solid var(--market-ink);
+}
+
+.market-nav .market-register {
+  margin-left: auto;
 }

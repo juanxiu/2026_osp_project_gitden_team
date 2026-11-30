@@ -7,13 +7,12 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='product/css/product.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='product/css/market-header.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='product/css/product-register.css') }}" />
+    <script src="{{ url_for('static', filename='product/js/product-back.js') }}" defer></script>
   </head>
   <body class="register-page">
+    {% with current = "register" %}{% include "product/market_header.html" %}{% endwith %}
     <main>
       <div class="pg">
-        <header class="market-header market-header--register">
-          {% include "product/market_header.html" %}
-        </header>
 
         <div class="pg-back">
           <a href="#leave-modal">
@@ -379,7 +378,7 @@
             <p>지금 나가면 입력한 내용과 사진이 저장되지 않아요.</p>
             <div class="pg-modal-btns">
               <a class="pg-btn pg-btn--outline" href="#">계속 작성하기</a>
-              <a class="pg-btn pg-btn--dark" href="{{ url_for('products.index') }}"
+              <a class="pg-btn pg-btn--dark" href="{{ url_for('products.index') }}" data-back
                 >나가기</a
               >
             </div>
