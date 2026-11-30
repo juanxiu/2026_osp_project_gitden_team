@@ -130,6 +130,24 @@
                 </div>
               </div>
 
+              <!-- 지도에서 핀을 찍으면 나타난다. 층이나 만날 지점을 적는 칸 -->
+              <div class="pg-field" id="address-detail-field" hidden>
+                <label class="pg-label" for="address_detail">상세 위치</label>
+                <div class="pg-control">
+                  <input
+                    class="pg-input"
+                    type="text"
+                    id="address_detail"
+                    name="address_detail"
+                    maxlength="50"
+                    placeholder="예: 1층 로비 소파 앞"
+                  />
+                  <p class="pg-help">
+                    층이나 만날 지점을 적어 주면 구매자가 찾기 쉬워요. (선택)
+                  </p>
+                </div>
+              </div>
+
               <div class="pg-field">
                 <label class="pg-label" for="status">상품 상태 *</label>
                 <div class="pg-control">

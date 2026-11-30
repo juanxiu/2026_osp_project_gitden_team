@@ -347,3 +347,6 @@
 .register-page .pg-selected.is-selected strong {
   color: var(--ink); /* 장소를 고르면 진한 글자로 */
 }
+.pg .pg-field[hidden] {
+  display: none; /* .pg-field의 display: grid보다 우선하도록 */
+}
