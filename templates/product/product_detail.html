@@ -7,14 +7,13 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='product/css/product.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='product/css/market-header.css') }}" />
     <script src="{{ url_for('static', filename='product/js/product-detail.js') }}" defer></script>
-    <script src="{{ url_for('static', filename='product/js/product-back.js') }}" defer></script>
   </head>
   <body data-product-page="detail">
     {% include "product/market_header.html" %}
     <main>
       <div class="pg">
         <div class="pg-back">
-          <a href="{{ url_for('products.index') }}" data-back>
+          <a href="{{ url_for('products.index') }}">
             <svg
               width="20"
               height="18"
@@ -28,7 +27,7 @@
             >
               <path d="M6 1L1 6l5 5M1 6h13c4 0 6 3 6 6s-2 6-6 6H6" />
             </svg>
-            돌아가기
+            상품 목록 보기
           </a>
         </div>
 
