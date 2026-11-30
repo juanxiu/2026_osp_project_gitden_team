@@ -5,47 +5,50 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>오늘의 룰렛 | 깃든마켓</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-    <link rel="stylesheet" href="../static/roulette.css">
-    <link rel="stylesheet" href="../static/css/preview-dialog.css">
-    <script src="../static/js/roulette-database.js" defer></script>
-    <script src="../static/js/roulette.js" defer></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/roulette.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/preview-dialog.css') }}">
+    <script src="{{ url_for('static', filename='js/roulette.js') }}" defer></script>
 </head>
 <body>
-    <!-- 공통 헤더 (로그인 후) -->
+    <!-- 공통 헤더 -->
     <header class="site-header">
         <div class="header-top">
-            <a class="logo" href="../product_list.html">깃든마켓</a>
+            <a class="logo" href="{{ home_url }}">깃든마켓</a>
 
             <form class="header-search" role="search">
                 <input type="search" placeholder="머그가 필요한 순간" aria-label="작품 검색">
                 <button type="submit" aria-label="검색">
-                    <img src="../assets/search.svg" width="16" height="16" alt="">
+                    <img src="/assets/search.svg" width="16" height="16" alt="">
                 </button>
             </form>
 
             <a class="header-trending" href="#">
                 <span class="header-trending__rank">2</span>
                 <span>뜨개 키링</span>
-                <img src="../assets/chevron-down.svg" width="12" height="12" alt="">
+                <img src="/assets/chevron-down.svg" width="12" height="12" alt="">
             </a>
 
             <nav class="header-account" aria-label="계정">
-                <a class="nav-icon-link" href="#"><img src="../assets/heart.svg" width="20" height="20" alt="">관심</a>
-                <a class="nav-icon-link" href="#"><img src="../assets/user.svg" width="20" height="20" alt="">내 정보</a>
-                <a class="nav-icon-link" href="#"><img src="../assets/cart.svg" width="20" height="20" alt="">장바구니</a>
-                <span class="header-user">깃든님</span>
-                <a class="header-logout" href="login.html">로그아웃</a>
+                <a class="nav-icon-link" href="#"><img src="/assets/heart.svg" width="20" height="20" alt="">관심</a>
+                <a class="nav-icon-link" href="#"><img src="/assets/user.svg" width="20" height="20" alt="">내 정보</a>
+                <a class="nav-icon-link" href="#"><img src="/assets/cart.svg" width="20" height="20" alt="">장바구니</a>
+                {% if user_id %}
+                <span class="header-user">{{ user_id }}님</span>
+                <a class="header-logout" href="{{ logout_url }}">로그아웃</a>
+                {% else %}
+                <a class="header-logout" href="{{ login_url }}">로그인</a>
+                {% endif %}
             </nav>
         </div>
 
         <nav class="header-bottom" aria-label="작품 탐색">
-            <a class="header-category" href="../product_list.html#collections"><img src="../assets/grid.svg" width="16" height="16" alt="">전체 카테고리</a>
+            <a class="header-category" href="{{ home_url }}#collections"><img src="/assets/grid.svg" width="16" height="16" alt="">전체 카테고리</a>
             <span class="divider-vertical"></span>
             <div class="header-menu">
-                <a href="../product_list.html#featured">추천 작품</a>
-                <a href="../product_list.html#collections">주제별 모음</a>
-                <a href="../product_list.html#article">아티클</a>
-                <a class="is-active" href="roulette.html">오늘의 룰렛</a>
+                <a href="{{ home_url }}#featured">추천 작품</a>
+                <a href="{{ home_url }}#collections">주제별 모음</a>
+                <a href="{{ home_url }}#article">아티클</a>
+                <a class="is-active" href="{{ url_for('roulette.page') }}">오늘의 룰렛</a>
             </div>
         </nav>
     </header>
@@ -58,16 +61,18 @@
             <div class="roulette-panel">
                 <div class="roulette-stage">
                     <div class="roulette-stage-layers">
-                        <img class="shadow" src="../static/images/roulette-stage/roulette-shadow.svg" alt="" style="--x: 8px; --y: 374px">
-                        <img class="wheel" id="rouletteWheel" src="../static/images/roulette-stage/roulette-wheel.svg" alt="오늘의 룰렛" style="--x: 0px; --y: 20px">
-                        <img class="pin" src="../static/images/roulette-stage/roulette-pin.svg" alt="" style="--x: 163px; --y: 0px">
+                        <img class="shadow" src="{{ url_for('static', filename='images/roulette-stage/roulette-shadow.svg') }}" alt="" style="--x: 8px; --y: 374px">
+                        <img class="wheel" id="rouletteWheel" src="{{ url_for('static', filename='images/roulette-stage/roulette-wheel.svg') }}" alt="오늘의 룰렛" style="--x: 0px; --y: 20px">
+                        <img class="pin" src="{{ url_for('static', filename='images/roulette-stage/roulette-pin.svg') }}" alt="" style="--x: 163px; --y: 0px">
                     </div>
                 </div>
             </div>
 
             <p class="roulette-message">오늘의 행운을 확인해 보세요!</p>
-            <p class="roulette-tickets">남은 뽑기권 : <strong class="roulette-tickets-count" id="ticketCount">0</strong>개</p>
-            <button class="roulette-button" type="button" aria-haspopup="dialog">룰렛 돌리기</button>
+            <p class="roulette-tickets">남은 뽑기권 : <strong class="roulette-tickets-count" id="ticketCount">{{ tickets }}</strong>개</p>
+            <button class="roulette-button" type="button" aria-haspopup="dialog"
+                data-spin-url="{{ url_for('roulette.spin') }}"
+                data-login-url="{{ login_url }}">룰렛 돌리기</button>
             <p class="roulette-hint">꽝 또는 꾸미기 아이템 중 하나를 만나요.</p>
         </section>
     </main>
@@ -76,34 +81,34 @@
         <h2 id="roulette-result-title">룰렛 결과</h2>
         <div class="roulette-result-art" data-result-art="miss" aria-hidden="true" hidden>
             <div class="roulette-art-layers">
-                <img src="../static/images/roulette-results/miss-ground-shadow.svg" alt="" style="--x: 21.76%; --y: 73.53%">
-                <img src="../static/images/roulette-results/miss-resting-arm.svg" alt="" style="--x: 21.09%; --y: 52.35%">
-                <img src="../static/images/roulette-results/miss-waving-arm.svg" alt="" style="--x: 59.12%; --y: 41.12%">
-                <img src="../static/images/roulette-results/miss-feet.svg" alt="" style="--x: 32.24%; --y: 71.18%">
-                <img src="../static/images/roulette-results/miss-bean-body.svg" alt="" style="--x: 24.25%; --y: 24.99%">
-                <img src="../static/images/roulette-results/miss-face.svg" alt="" style="--x: 29.71%; --y: 46.53%">
-                <img src="../static/images/roulette-results/miss-lucky-clover.svg" alt="" style="--x: 70.47%; --y: 56.45%">
+                <img src="{{ url_for('static', filename='images/roulette-results/miss-ground-shadow.svg') }}" alt="" style="--x: 21.76%; --y: 73.53%">
+                <img src="{{ url_for('static', filename='images/roulette-results/miss-resting-arm.svg') }}" alt="" style="--x: 21.09%; --y: 52.35%">
+                <img src="{{ url_for('static', filename='images/roulette-results/miss-waving-arm.svg') }}" alt="" style="--x: 59.12%; --y: 41.12%">
+                <img src="{{ url_for('static', filename='images/roulette-results/miss-feet.svg') }}" alt="" style="--x: 32.24%; --y: 71.18%">
+                <img src="{{ url_for('static', filename='images/roulette-results/miss-bean-body.svg') }}" alt="" style="--x: 24.25%; --y: 24.99%">
+                <img src="{{ url_for('static', filename='images/roulette-results/miss-face.svg') }}" alt="" style="--x: 29.71%; --y: 46.53%">
+                <img src="{{ url_for('static', filename='images/roulette-results/miss-lucky-clover.svg') }}" alt="" style="--x: 70.47%; --y: 56.45%">
             </div>
         </div>
         <div class="roulette-result-art" data-result-art="tulip" aria-hidden="true" hidden>
             <div class="roulette-art-layers">
-                <img src="../static/images/roulette-results/tulip-ground-shadow.svg" alt="" style="--x: 27.65%; --y: 79.12%">
-                <img src="../static/images/roulette-results/tulip-tulip-stems.svg" alt="" style="--x: 40.88%; --y: 34.41%">
-                <img src="../static/images/roulette-results/tulip-leaves.svg" alt="" style="--x: 30.83%; --y: 43.31%">
-                <img src="../static/images/roulette-results/tulip-left-tulip.svg" alt="" style="--x: 32.05%; --y: 17.18%">
-                <img src="../static/images/roulette-results/tulip-right-tulip.svg" alt="" style="--x: 50.66%; --y: 23.87%">
-                <img src="../static/images/roulette-results/tulip-flowerpot.svg" alt="" style="--x: 32.65%; --y: 58.24%">
-                <img src="../static/images/roulette-results/tulip-sparkles.svg" alt="" style="--x: 22.94%; --y: 22.94%">
+                <img src="{{ url_for('static', filename='images/roulette-results/tulip-ground-shadow.svg') }}" alt="" style="--x: 27.65%; --y: 79.12%">
+                <img src="{{ url_for('static', filename='images/roulette-results/tulip-tulip-stems.svg') }}" alt="" style="--x: 40.88%; --y: 34.41%">
+                <img src="{{ url_for('static', filename='images/roulette-results/tulip-leaves.svg') }}" alt="" style="--x: 30.83%; --y: 43.31%">
+                <img src="{{ url_for('static', filename='images/roulette-results/tulip-left-tulip.svg') }}" alt="" style="--x: 32.05%; --y: 17.18%">
+                <img src="{{ url_for('static', filename='images/roulette-results/tulip-right-tulip.svg') }}" alt="" style="--x: 50.66%; --y: 23.87%">
+                <img src="{{ url_for('static', filename='images/roulette-results/tulip-flowerpot.svg') }}" alt="" style="--x: 32.65%; --y: 58.24%">
+                <img src="{{ url_for('static', filename='images/roulette-results/tulip-sparkles.svg') }}" alt="" style="--x: 22.94%; --y: 22.94%">
             </div>
         </div>
         <div class="roulette-result-art" data-result-art="cushion" aria-hidden="true" hidden>
             <div class="roulette-art-layers">
-                <img src="../static/images/roulette-results/cushion.svg" alt="" style="--x: 50%; --y: 50%; translate: -50% -50%; width: 70%; height: auto">
+                <img src="{{ url_for('static', filename='images/roulette-results/cushion.svg') }}" alt="" style="--x: 50%; --y: 50%; translate: -50% -50%; width: 70%; height: auto">
             </div>
         </div>
         <div class="roulette-result-art" data-result-art="window" aria-hidden="true" hidden>
             <div class="roulette-art-layers">
-                <img src="../static/images/roulette-results/window.svg" alt="" style="--x: 50%; --y: 50%; translate: -50% -50%; width: 70%; height: auto">
+                <img src="{{ url_for('static', filename='images/roulette-results/window.svg') }}" alt="" style="--x: 50%; --y: 50%; translate: -50% -50%; width: 70%; height: auto">
             </div>
         </div>
         <p id="roulette-result-message"></p>
