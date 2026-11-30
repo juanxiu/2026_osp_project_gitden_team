@@ -24,6 +24,6 @@
     <a href="/#featured">추천 작품</a>
     <a href="/#collections">주제별 모음</a>
     <a href="/#article">아티클</a>
-    <a class="product-header-register" href="{{ url_for('products.register') }}"{% if current == 'register' %} aria-current="page"{% endif %}>상품 등록</a>
+    <a class="product-header-register" href="{{ url_for('products.register') }}" aria-current="{{ 'page' if current == 'register' else 'false' }}">상품 등록</a>
   </nav>
 </header>

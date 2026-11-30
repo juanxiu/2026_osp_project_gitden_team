@@ -56,7 +56,7 @@ body {
   padding-left: 0;
 }
 
-.product-header-nav [aria-current] {
+.product-header-nav [aria-current="page"] {
   border-bottom: 2px solid var(--market-ink);
 }
 
