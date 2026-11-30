@@ -80,7 +80,9 @@
     return withLock(() => {
       const db = load();
       if (Object.hasOwn(db.user, id)) throw new Error("이미 사용 중인 아이디예요.");
-      db.user = { ...db.user, [id]: { id, credential, email, phone: phone?.trim() || "", ticket: signupTickets } };
+      db.user = { ...db.user, [id]: {
+        id, credential, email, phone: phone?.trim() || "", ticket: signupTickets, signupGiftPending: true,
+      } };
       save(db);
     });
   }
@@ -102,7 +104,21 @@
         delete fresh.user[id].pw;
         save(fresh);
       }
+      const showSignupGift = user.signupGiftPending === true;
+      const previousId = localStorage.getItem("id");
       localStorage.setItem("id", id);
+      if (showSignupGift) {
+        try {
+          const fresh = load();
+          delete fresh.user[id].signupGiftPending;
+          save(fresh);
+        } catch (error) {
+          if (previousId === null) localStorage.removeItem("id");
+          else localStorage.setItem("id", previousId);
+          throw error;
+        }
+      }
+      return { id, showSignupGift };
     });
   }
 

@@ -33,6 +33,21 @@ function fixture() {
 
 const signup = { id: "maker1", password: "a-sample-password", email: "maker@example.test" };
 
+test("only the first successful login after signup gets the gift announcement, even across tabs", async () => {
+  const { tab } = fixture();
+  const a = tab();
+  const b = tab();
+  await a.register(signup);
+  await assert.rejects(b.login(signup.id, "wrong password"));
+  const logins = await Promise.all([a.login(signup.id, signup.password), b.login(signup.id, signup.password)]);
+  assert.equal(logins.filter(result => result.showSignupGift).length, 1);
+  assert.equal(a.current().tickets, 3);
+  b.logout();
+  assert.equal((await b.login(signup.id, signup.password)).showSignupGift, false);
+  await a.register({ ...signup, id: "maker2" });
+  assert.equal((await a.login("maker2", signup.password)).showSignupGift, true);
+});
+
 test("only a successful new registration grants 3; wins, misses and repeat wins all cost 1", async () => {
   const { storage, tab } = fixture();
   const rolls = [0, 0.2, 0];
@@ -89,7 +104,7 @@ test("logging into an older account preserves its balance and grants no retroact
   const { storage, tab } = fixture();
   storage.setItem("db", JSON.stringify({ user: { older: { pw: "old", ticket: 2 }, empty: { pw: "old" } } }));
   const account = tab();
-  await account.login("older", "old");
+  assert.equal((await account.login("older", "old")).showSignupGift, false);
   assert.equal(account.current().tickets, 2);
   assert.equal(Object.hasOwn(JSON.parse(storage.getItem("db")).user.older, "pw"), false);
   await account.login("empty", "old");

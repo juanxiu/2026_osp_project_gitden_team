@@ -7,25 +7,6 @@
   const root = new URL(signup ? "./" : "../", location.href);
   const params = new URLSearchParams(location.search);
   const loginUrl = new URL("templates/login.html", root);
-  const signupUrl = new URL("signup.html", root);
-  const returnPages = [
-    "product_list.html", "commission_request.html", "review_list.html", "review_list_2.html",
-    "review_write.html", "review_detail.html", "templates/roulette.html", "templates/character.html",
-    "templates/product_detail.html", "templates/product_register.html", "templates/product_result.html",
-  ];
-
-  // Links from templates can use paths like roulette.html or ../commission_request.html.
-  const rawNext = (params.get("next") || "").replace(/^\.\//, "");
-  const path = rawNext.split(/[?#]/, 1)[0];
-  const page = returnPages.find((entry) =>
-    path === entry || path === `../${entry}` || `templates/${path}` === entry
-  );
-  const next = page && page + rawNext.slice(path.length);
-  if (next) {
-    loginUrl.searchParams.set("next", next);
-    signupUrl.searchParams.set("next", next);
-  }
-  document.querySelector(".signup-switch a, .switch-link").href = signup ? loginUrl : signupUrl;
 
   if (signup) {
     const idFeedback = document.getElementById("id-feedback");
@@ -46,7 +27,7 @@
     input.pw.addEventListener("input", checkConfirmation);
     input.pw_confirm.addEventListener("input", checkConfirmation);
   } else if (params.get("registered") === "1") {
-    feedback.textContent = "회원가입이 완료됐어요. 룰렛 뽑기권 3장을 받았어요.";
+    feedback.textContent = "회원가입이 완료됐어요. 새 계정으로 로그인해 주세요.";
   }
 
   form.addEventListener("submit", async (event) => {
@@ -66,8 +47,17 @@
         loginUrl.searchParams.set("registered", "1");
         location.replace(loginUrl);
       } else {
-        await window.GitdenAccounts.login(input.id.value, input.pw.value);
-        location.replace(new URL(next || "product_list.html", root));
+        const { id, showSignupGift } = await window.GitdenAccounts.login(input.id.value, input.pw.value);
+        const catalog = new URL("product_list.html", root);
+        if (showSignupGift) {
+          try {
+            sessionStorage.setItem("gitden:signup-gift", id);
+            catalog.hash = "signup-gift";
+          } catch {
+            // The catalog is still available if the browser blocks the one-time notice.
+          }
+        }
+        location.replace(catalog);
       }
     } catch (error) {
       feedback.setAttribute("data-error", "");
