@@ -397,3 +397,24 @@ textarea::placeholder {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* 로그인했을 때 헤더에 보이는 아이디 (Flask에서 session['id']로 채움) */
+.header-user {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+}
+/* 아이디가 추가돼도 헤더 글자가 줄바꿈되지 않게 */
+.header-trending,
+.header-login {
+  white-space: nowrap;
+}
+.header-brand {
+  flex-shrink: 1;
+  min-width: 160px;
+}
+.header-search {
+  flex-shrink: 1;
+  min-width: 280px;
+}
