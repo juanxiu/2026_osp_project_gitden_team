@@ -6,6 +6,7 @@
     <title>등록 결과 · {{ product.name }} | 깃든 마켓</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/product.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/market-header.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/product-header.css') }}" />
     <script src="{{ url_for('static', filename='js/product-back.js') }}" defer></script>
   </head>
   <body>
@@ -106,7 +107,7 @@
         </div>
 
         <div class="pg-after">
-          <a class="pg-btn pg-btn--dark" href="{{ url_for('products.index') }}">목록으로</a>
+          <a class="pg-btn pg-btn--dark" href="/">목록으로</a>
           <a class="pg-btn pg-btn--outline" href="{{ url_for('products.detail', product_id=product.id) }}">상품 상세 보기</a>
           <a class="pg-btn pg-btn--outline" href="{{ url_for('products.register') }}">상품 더 등록하기</a>
         </div>

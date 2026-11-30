@@ -21,7 +21,7 @@ from products.product_form import MAX_IMAGES
 BACKEND = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(BACKEND)  # 저장소 맨 위 폴더 (templates/, static/, 팀원들의 html)
 
-# 아직 Flask에 연결되지 않은 팀원들의 정적 화면(리뷰, 회원가입, 커미션, 로그인, 룰렛)을
+# 아직 Flask에 연결되지 않은 팀원들의 정적 화면(상품 목록, 리뷰, 회원가입, 커미션, 로그인, 룰렛)을
 # 서버에서도 그대로 열 수 있게 내보내는 범위
 TEAM_FILE_DIRS = {"assets", "images", "css"}
 TEAM_FILE_EXTENSIONS = {".html", ".css", ".js", ".svg", ".png", ".jpg", ".jpeg", ".webp"}
@@ -55,6 +55,11 @@ def create_app(test_config=None):
 
 
 def register_team_pages(app):
+    @app.get("/")
+    def home():
+        # 상품 목록은 연수님 파트: 원본 product_list.html을 고치지 않고 그대로 보낸다.
+        return send_from_directory(ROOT, "product_list.html")
+
     @app.get("/templates/<filename>")
     def team_template(filename):
         # templates/ 바로 아래의 정적 html(login.html, roulette.html)만 그대로 보낸다.

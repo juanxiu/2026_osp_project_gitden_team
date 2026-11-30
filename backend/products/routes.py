@@ -2,15 +2,15 @@
 
 | 주소                         | 함수        | 화면                          |
 | ---------------------------- | ----------- | ----------------------------- |
-| GET  /                       | index       | templates/product/product_list.html     |
 | GET  /products/new           | register    | templates/product/product_register.html |
 | POST /products               | create      | (저장 후 등록 결과로 이동)    |
 | GET  /products/<id>/result   | result      | templates/product/product_result.html   |
 | GET  /products/<id>          | detail      | templates/product/product_detail.html   |
 | GET  /api/products/<id>      | api_detail  | 리뷰·커미션 화면용 JSON        |
+
+상품 목록(/)은 연수님 파트라 여기서 다루지 않는다. (backend/app.py가 원본 product_list.html을 그대로 보낸다)
 """
 
-import math
 import os
 
 from flask import Blueprint, current_app, jsonify, redirect, render_template, request, url_for
@@ -20,27 +20,8 @@ from .product_form import MAX_IMAGES, STATUSES, remove_pictures, save_pictures, 
 
 bp = Blueprint("products", __name__)
 
-PER_PAGE = 6
-
 # 상품 등록 화면에 들어 있던 카카오맵 JavaScript 키 (카카오 콘솔의 도메인 제한으로 보호된다)
 DEFAULT_KAKAO_JS_KEY = "30d79ba72d8ca7ec127139ddf55b5b2d"
-
-# 목록 화면의 주제별 모음. 상품 이름 순서대로 보여 준다.
-COLLECTIONS = [
-    {
-        "id": "desk",
-        "title": "책상 위 작은 물건",
-        "text": "책을 펼치고, 엽서를 쓰고, 꽃 한 송이를 꽂는 자리.",
-        "products": ["백유 미니 화병", "책장 그림 책갈피", "식물 드로잉 엽서"],
-    },
-    {
-        "id": "bag",
-        "title": "가방에 넣고 다니는 것들",
-        "text": "매일 챙기는 물건에 손으로 만든 디테일을 더해요.",
-        "products": ["린넨 스트링 파우치", "뜨개 해바라기 키링", "청록 비즈 팔찌"],
-    },
-]
-
 
 def db():
     return current_app.config["DB"]
@@ -60,7 +41,7 @@ def won(value):
 def image_url(path):
     """img_path("static/uploads/a.jpg")를 브라우저 주소로 바꾼다."""
     if not path:
-        return url_for("static", filename="product/images/product-register/add-photo.svg")
+        return url_for("static", filename="images/product-register/add-photo.svg")
     if path.startswith(("http://", "https://", "/")):
         return path
     return url_for("static", filename=path.removeprefix("static/"))
@@ -69,38 +50,6 @@ def image_url(path):
 @bp.app_context_processor
 def kakao_key():
     return {"kakao_key": os.environ.get("KAKAO_JS_KEY", DEFAULT_KAKAO_JS_KEY)}
-
-
-# ---------- 상품 목록 ----------
-
-@bp.get("/")
-def index():
-    all_products = db().get_products()
-    query = request.args.get("q", "").strip()
-    page = request.args.get("page", 1, type=int)
-
-    products = all_products
-    if query:
-        words = query.lower().split()
-        products = [p for p in products if all(word in _search_text(p) for word in words)]
-
-    pages = max(1, math.ceil(len(products) / PER_PAGE))
-    page = min(max(page, 1), pages)
-    by_id = {product["id"]: product for product in all_products}
-
-    return render_template(
-        "product/product_list.html",
-        query=query,
-        featured=all_products[:2],
-        collections=[
-            dict(collection, items=[by_id[pid] for pid in collection["products"] if pid in by_id])
-            for collection in COLLECTIONS
-        ],
-        products=products[(page - 1) * PER_PAGE: page * PER_PAGE],
-        total=len(products),
-        page=page,
-        pages=pages,
-    )
 
 
 # ---------- 상품 등록 ----------
@@ -193,11 +142,6 @@ def api_detail(product_id):
 # ---------- 예전 정적 주소 호환 ----------
 # 리뷰·커미션 화면은 아직 templates/product_detail.html?product=... 같은 주소로 연결된다.
 
-@bp.get("/product_list.html")
-def legacy_list():
-    return redirect(url_for("products.index"))
-
-
 @bp.get("/templates/product_detail.html")
 def legacy_detail():
     # 리뷰 화면은 예전 영문 id(linen 등)로 연결되므로 상품 이름으로 바꿔 준다.
@@ -212,7 +156,7 @@ def legacy_register():
 
 @bp.get("/templates/product_result.html")
 def legacy_result():
-    return redirect(url_for("products.index"))
+    return redirect("/")
 
 
 @bp.get("/templates/product_not_found.html")
@@ -234,9 +178,3 @@ def _form_page(values=None, errors=None, status=200):
 
 def _not_found():
     return render_template("product/product_not_found.html"), 404
-
-
-def _search_text(product):
-    return " ".join(
-        str(product.get(key, "")) for key in ("name", "seller_id", "category", "description")
-    ).lower()

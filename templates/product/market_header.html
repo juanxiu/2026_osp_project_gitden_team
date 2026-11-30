@@ -1,30 +1,29 @@
-{# 상품 페이지 공통 헤더. 리뷰·커미션 화면의 헤더와 같은 구성이다.
-   current: 지금 화면 ("list" | "register" | 없음) — 아래 줄에서 밑줄을 그을 메뉴 #}
-<header class="market-header">
-<div class="market-header-top">
-  <a class="market-logo" href="{{ url_for('products.index') }}">깃든마켓</a>
-  <form class="market-search" action="{{ url_for('products.index') }}" method="get" role="search">
-    <input type="search" name="q" value="{{ query or '' }}" placeholder="머그가 필요한 순간" aria-label="작품 검색" />
-    <button class="market-search-button" type="submit" aria-label="검색">
-      <img src="{{ url_for('static', filename='product/images/product-register/search.svg') }}" alt="" />
-    </button>
-  </form>
-  <a class="market-trending" href="{{ url_for('products.index', q='뜨개 키링') }}">
-    <strong>2</strong> 뜨개 키링
-    <img src="{{ url_for('static', filename='product/images/product-register/trending-chevron.svg') }}" alt="" />
-  </a>
-  <nav class="market-account" aria-label="계정">
-    <span class="market-shortcut"><img src="/assets/heart.svg" alt="" />관심</span>
-    <span class="market-shortcut"><img src="/assets/user.svg" alt="" />내 정보</span>
-    <span class="market-shortcut"><img src="/assets/cart.svg" alt="" />장바구니</span>
-    <a class="market-sign-in" href="/templates/login.html">로그인</a>
-  </nav>
-</div>
-  <nav class="market-nav" aria-label="작품 탐색">
-    <a href="{{ url_for('products.index') }}#collections"><img src="/assets/grid.svg" alt="" />전체 카테고리</a>
-    <a href="{{ url_for('products.index') }}#featured"{% if current == 'list' %} aria-current="page"{% endif %}>추천 작품</a>
-    <a href="{{ url_for('products.index') }}#collections">주제별 모음</a>
-    <a href="{{ url_for('products.index') }}#article">아티클</a>
-    <a class="market-register" href="{{ url_for('products.register') }}"{% if current == 'register' %} aria-current="page"{% endif %}>상품 등록</a>
+{# 상품 페이지(등록·상세·결과·404) 공통 헤더. 상품 목록 화면(연수님 product_list.html)의 헤더와 같은 구성이다.
+   스타일: static/css/market-header.css(연수님) + static/css/product-header.css
+   current: 지금 화면 ("register" | 없음) — 아래 줄에서 밑줄을 그을 메뉴 #}
+<header class="market-header product-header">
+  <div class="market-header-top">
+    <a class="market-logo" href="/">깃든마켓</a>
+    <div class="market-search">
+      <input type="search" placeholder="머그가 필요한 순간" aria-label="작품 검색" />
+      <img src="{{ url_for('static', filename='images/product-register/search.svg') }}" alt="" />
+    </div>
+    <span class="market-trending">
+      <strong>2</strong> 뜨개 키링
+      <img src="{{ url_for('static', filename='images/product-register/trending-chevron.svg') }}" alt="" />
+    </span>
+    <nav class="market-account" aria-label="계정">
+      <span class="market-shortcut"><img src="/assets/heart.svg" alt="" />관심</span>
+      <span class="market-shortcut"><img src="/assets/user.svg" alt="" />내 정보</span>
+      <span class="market-shortcut"><img src="/assets/cart.svg" alt="" />장바구니</span>
+      <a class="market-sign-in" href="/templates/login.html">로그인</a>
+    </nav>
+  </div>
+  <nav class="product-header-nav" aria-label="작품 탐색">
+    <a href="/#collections"><img src="/assets/grid.svg" alt="" />전체 카테고리</a>
+    <a href="/#featured">추천 작품</a>
+    <a href="/#collections">주제별 모음</a>
+    <a href="/#article">아티클</a>
+    <a class="product-header-register" href="{{ url_for('products.register') }}"{% if current == 'register' %} aria-current="page"{% endif %}>상품 등록</a>
   </nav>
 </header>

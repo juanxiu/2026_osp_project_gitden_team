@@ -60,31 +60,14 @@ def created_name(response):
     return unquote(response.headers["Location"].split("/")[2])
 
 
-# ---------- 목록 ----------
+# ---------- 목록 (연수님 파트: 원본을 그대로 보낸다) ----------
 
-def test_list_shows_seeded_products(client):
-    page = client.get("/").get_data(as_text=True)
-    assert "린넨 스트링 파우치" in page
-    assert "16,000원" in page
-    assert f"/products/{quote('린넨 스트링 파우치')}" in page
-    assert "책상 위 작은 물건" in page
-
-
-def test_list_paginates_and_searches(client):
-    for index in range(6):
-        assert post(client, product_name=f"테스트 작품 {index}").status_code == 303
-    first = client.get("/").get_data(as_text=True)
-    assert 'aria-label="2페이지"' in first  # 7 + 6 = 13개 → 3페이지
-    assert "테스트 작품 5" in first  # 최신순
-
-    found = client.get("/?q=키링").get_data(as_text=True)
-    assert "‘키링’ 검색 결과" in found
-    assert "뜨개 해바라기 키링" in found and "린넨 스트링 파우치" not in found
-
-    empty = client.get("/?q=없는단어").get_data(as_text=True)
-    assert "찾는 작품이 없어요" in empty
-
-    assert client.get("/?page=999").status_code == 200
+def test_home_serves_original_product_list(client):
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    with open(os.path.join(root, "product_list.html"), "rb") as file:
+        original = file.read()
+    assert client.get("/").data == original
+    assert client.get("/product_list.html").data == original
 
 
 # ---------- 등록 ----------
@@ -208,7 +191,6 @@ def test_old_item_without_new_fields_still_shows(client, app):
     app.config["DB"].store.set({"seller": "old_seller", "price": 12000, "addr": "학관",
                                 "status": "새 상품", "email": "a@b.c",
                                 "img_path": "static/uploads/old.jpg"}, "item", "예전 상품")
-    assert "예전 상품" in client.get("/?q=old_seller").get_data(as_text=True)
     detail = client.get(f"/products/{quote('예전 상품')}").get_data(as_text=True)
     assert "12,000원" in detail and "학관" in detail and "/static/uploads/old.jpg" in detail
 
@@ -250,11 +232,10 @@ def test_api_matches_preview_format(client):
     assert data["name"] == "린넨 스트링 파우치"
     assert data["price"] == "16,000원"
     assert data["seller"] == "linen_sori"
-    assert data["image"].startswith("/static/product/images/")
+    assert data["image"].startswith("/static/images/")
 
 
 def test_legacy_links_still_work(client):
-    assert client.get("/product_list.html").headers["Location"] == "/"
     # 리뷰 화면의 예전 영문 id는 상품 이름 주소로 바꿔 준다.
     location = client.get("/templates/product_detail.html?product=vase").headers["Location"]
     assert unquote(location) == "/products/백유 미니 화병"
@@ -265,7 +246,7 @@ def test_legacy_links_still_work(client):
     # 서버 코드와 데이터는 밖으로 내보내지 않는다.
     for url in ["/app.py", "/database.py", "/data/local_db.json", "/backend/authentication/serviceAccountKey.json",
                 "/static/../backend/authentication/serviceAccountKey.json",
-                "/templates/product/product_list.html", "/backend/app.py", "/static/../backend/app.py", "/.git/config"]:
+                "/templates/product/product_detail.html", "/backend/app.py", "/static/../backend/app.py", "/.git/config"]:
         assert client.get(url).status_code == 404, url
 
 

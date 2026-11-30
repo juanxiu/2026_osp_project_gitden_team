@@ -28,10 +28,10 @@ backend/
 │   ├── product_form.py     #   등록 폼 검사, 사진 저장
 │   └── seed_products.py    #   예시 작품 데이터
 └── tests/test_products.py
-templates/product/          # product_list · product_register · product_detail · product_result · product_not_found · market_header
-static/css/                 # product · product-list · product-register · market-header
+templates/product/          # product_register · product_detail · product_result · product_not_found · market_header
+static/css/                 # product · product-register · product-header
 static/js/                  # product-detail · product-register · product-back · trade-location-map
-static/product/images/      # product_1~5 · product-list/ · product-register/
+static/images/              # product_1~5 · product-register/ (등록 화면 아이콘·지도)
 static/uploads/             # 올린 사진 (예전 프로젝트와 같은 위치, git 제외)
 ```
 
@@ -39,7 +39,7 @@ static/uploads/             # 올린 사진 (예전 프로젝트와 같은 위�
 
 | 주소 | 내용 |
 | --- | --- |
-| `GET /` | 상품 목록 (`?q=` 검색, `?page=` 전체 작품 페이지) |
+| `GET /` | 상품 목록 (연수님 원본 `product_list.html`을 그대로 보여 줌) |
 | `GET /products/new` | 상품 등록 폼 |
 | `POST /products` | 상품 저장 → 등록 결과로 이동 |
 | `GET /products/<id>` | 상품 상세 |
@@ -50,7 +50,7 @@ static/uploads/             # 올린 사진 (예전 프로젝트와 같은 위�
 
 | 화면 | 파일 |
 | --- | --- |
-| 상품 목록 | [templates/product/product_list.html](templates/product/product_list.html) |
+| 상품 목록 | [product_list.html](product_list.html) |
 | 상품 등록 | [templates/product/product_register.html](templates/product/product_register.html) |
 | 상품 상세 | [templates/product/product_detail.html](templates/product/product_detail.html) |
 | 등록 결과 | [templates/product/product_result.html](templates/product/product_result.html) |

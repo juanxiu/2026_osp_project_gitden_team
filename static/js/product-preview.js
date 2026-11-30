@@ -1,6 +1,6 @@
 (() => {
   const page = document.body.dataset.productPage;
-  const imageRoot = new URL("../product/images/", document.currentScript.src);
+  const imageRoot = new URL("../images/", document.currentScript.src);
   const products = {
     "flower-keyring": {
       name: "뜨개 꽃 키링",

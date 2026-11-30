@@ -6,6 +6,7 @@
     <title>상품 등록하기 | 깃든 마켓</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/product.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/market-header.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/product-header.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/product-register.css') }}" />
     <script src="{{ url_for('static', filename='js/product-back.js') }}" defer></script>
   </head>
@@ -16,7 +17,7 @@
 
         <div class="pg-back">
           <a href="#leave-modal">
-            <img src="{{ url_for('static', filename='product/images/product-register/return.svg') }}" alt="" />
+            <img src="{{ url_for('static', filename='images/product-register/return.svg') }}" alt="" />
             돌아가기
           </a>
         </div>
@@ -106,7 +107,7 @@
                 <div class="pg-control">
                   <div class="pg-input-icon">
                     <img
-                      src="{{ url_for('static', filename='product/images/product-register/pin.svg') }}"
+                      src="{{ url_for('static', filename='images/product-register/pin.svg') }}"
                       alt=""
                     />
                     <input
@@ -229,7 +230,7 @@
                   <div class="pg-thumbs" data-photo-previews>
                     <label class="pg-add-photo" for="picture">
                       <img
-                        src="{{ url_for('static', filename='product/images/product-register/add-photo.svg') }}"
+                        src="{{ url_for('static', filename='images/product-register/add-photo.svg') }}"
                         alt="사진 추가"
                       />
                     </label>
@@ -267,43 +268,43 @@
                 <div class="pg-map-drawing" aria-hidden="true">
                   <img
                     class="pg-map-road-bottom"
-                    src="{{ url_for('static', filename='product/images/product-register/road-horizontal.svg') }}"
+                    src="{{ url_for('static', filename='images/product-register/road-horizontal.svg') }}"
                     alt=""
                   />
                   <img
                     class="pg-map-road-left"
-                    src="{{ url_for('static', filename='product/images/product-register/road-vertical.svg') }}"
+                    src="{{ url_for('static', filename='images/product-register/road-vertical.svg') }}"
                     alt=""
                   />
                   <img
                     class="pg-map-road-right"
-                    src="{{ url_for('static', filename='product/images/product-register/road-vertical.svg') }}"
+                    src="{{ url_for('static', filename='images/product-register/road-vertical.svg') }}"
                     alt=""
                   />
                   <div class="pg-campus-boundary"></div>
                   <img
                     class="pg-map-path-cross"
-                    src="{{ url_for('static', filename='product/images/product-register/path-horizontal.svg') }}"
+                    src="{{ url_for('static', filename='images/product-register/path-horizontal.svg') }}"
                     alt=""
                   />
                   <img
                     class="pg-map-path-west"
-                    src="{{ url_for('static', filename='product/images/product-register/path-vertical.svg') }}"
+                    src="{{ url_for('static', filename='images/product-register/path-vertical.svg') }}"
                     alt=""
                   />
                   <img
                     class="pg-map-path-east"
-                    src="{{ url_for('static', filename='product/images/product-register/path-vertical.svg') }}"
+                    src="{{ url_for('static', filename='images/product-register/path-vertical.svg') }}"
                     alt=""
                   />
                   <img
                     class="pg-map-lawn"
-                    src="{{ url_for('static', filename='product/images/product-register/lawn.svg') }}"
+                    src="{{ url_for('static', filename='images/product-register/lawn.svg') }}"
                     alt=""
                   />
                   <img
                     class="pg-map-pond"
-                    src="{{ url_for('static', filename='product/images/product-register/pond.svg') }}"
+                    src="{{ url_for('static', filename='images/product-register/pond.svg') }}"
                     alt=""
                   />
                   <div class="pg-campus-building pg-campus-west"></div>
@@ -343,7 +344,7 @@
               </div>
 
               <div class="pg-selected">
-                <img src="{{ url_for('static', filename='product/images/product-register/pin.svg') }}" alt="" />
+                <img src="{{ url_for('static', filename='images/product-register/pin.svg') }}" alt="" />
                 <div>
                   <strong>선택한 장소가 없어요.</strong>
                   <span>핀을 찍지 않고 직접 입력해도 돼요.</span>
@@ -378,7 +379,7 @@
             <p>지금 나가면 입력한 내용과 사진이 저장되지 않아요.</p>
             <div class="pg-modal-btns">
               <a class="pg-btn pg-btn--outline" href="#">계속 작성하기</a>
-              <a class="pg-btn pg-btn--dark" href="{{ url_for('products.index') }}" data-back
+              <a class="pg-btn pg-btn--dark" href="/" data-back
                 >나가기</a
               >
             </div>
