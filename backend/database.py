@@ -1,7 +1,7 @@
 """깃든마켓 데이터 저장소.
 
 DBhandler는 Firebase Realtime Database에 상품을 읽고 쓴다.
-authentication/firebase_auth.json이 없으면 같은 구조를 로컬 JSON 파일(data/local_db.json)에
+backend/authentication/firebase_auth.json이 없으면 같은 구조를 로컬 JSON 파일(backend/data/local_db.json)에
 저장해서, Firebase 키가 없는 팀원도 서버를 바로 실행할 수 있게 한다.
 
 저장 구조 (Firebase 콘솔에서 보이는 모양)

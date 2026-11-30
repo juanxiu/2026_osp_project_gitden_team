@@ -1,6 +1,6 @@
 """처음 화면에 보이던 예시 작품을 DB에 넣는다.
 
-    python seed_products.py
+    python backend/seed_products.py
 
 이미 같은 id의 상품이 있으면 건너뛴다. (Firebase 키가 있으면 Firebase에, 없으면 로컬 JSON에 저장)
 """

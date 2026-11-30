@@ -1,4 +1,4 @@
-"""상품 파트 테스트:  python -m pytest -q"""
+"""상품 파트 테스트:  python -m pytest backend -q"""
 
 import io
 import os

@@ -1,10 +1,11 @@
 """깃든마켓 Flask 서버.
 
     pip install -r requirements.txt
-    python app.py          # http://localhost:5000
+    python backend/app.py      # 저장소 맨 위 폴더에서 실행, http://localhost:5000
 
-authentication/firebase_auth.json이 있으면 Firebase Realtime Database를,
-없으면 data/local_db.json을 저장소로 쓴다.
+backend/authentication/firebase_auth.json이 있으면 Firebase Realtime Database를,
+없으면 backend/data/local_db.json을 저장소로 쓴다.
+화면(templates/)과 정적 파일(static/)은 팀원들과 같이 쓰므로 저장소 맨 위에 그대로 둔다.
 """
 
 import math
@@ -31,7 +32,8 @@ from product_form import (
     validate_product,
 )
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+BACKEND = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(BACKEND)  # 저장소 맨 위 폴더 (templates/, static/, 팀원들의 html)
 PER_PAGE = 6
 
 # 목록 화면의 주제별 모음. 상품 id 순서대로 보여 준다.
@@ -58,11 +60,15 @@ PRODUCT_TEMPLATES = {"product_list.html", "product_detail.html", "product_regist
 
 
 def create_app(test_config=None):
-    app = Flask(__name__)
+    app = Flask(
+        __name__,
+        template_folder=os.path.join(ROOT, "templates"),
+        static_folder=os.path.join(ROOT, "static"),
+    )
     app.config.update(
         MAX_CONTENT_LENGTH=(MAX_IMAGES * 5 + 2) * 1024 * 1024,
-        FIREBASE_CONFIG=os.path.join(ROOT, "authentication", "firebase_auth.json"),
-        LOCAL_DB=os.path.join(ROOT, "data", "local_db.json"),
+        FIREBASE_CONFIG=os.path.join(BACKEND, "authentication", "firebase_auth.json"),
+        LOCAL_DB=os.path.join(BACKEND, "data", "local_db.json"),
         SEED_LOCAL_DB=True,
     )
     if test_config:

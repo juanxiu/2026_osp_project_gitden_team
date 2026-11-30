@@ -6,13 +6,14 @@
 
 ```bash
 pip install -r requirements.txt
-python app.py            # http://localhost:5000
+python backend/app.py    # 저장소 맨 위 폴더에서 실행, http://localhost:5000
 ```
 
-- `authentication/firebase_auth.json`이 있으면 Firebase Realtime Database(`opensw-f8acb`)에 저장합니다. `authentication/firebase_auth.example.json`을 복사한 뒤 Firebase 콘솔 > 프로젝트 설정 > 내 앱(웹)의 값을 넣으세요. 이 파일은 git에 올라가지 않습니다.
-- 키 파일이 없으면 `data/local_db.json`에 저장하고, 처음 실행할 때 예시 작품 7개를 넣어 둡니다.
-- Firebase에 예시 작품을 넣으려면 `python seed_products.py`를 한 번 실행합니다.
-- 테스트: `python -m pytest -q`
+- 백엔드 파이썬 코드는 `backend/`에, 화면은 `templates/`와 `static/`에 있습니다.
+- `backend/authentication/firebase_auth.json`이 있으면 Firebase Realtime Database(`opensw-f8acb`)에 저장합니다. `backend/authentication/firebase_auth.example.json`을 복사한 뒤 Firebase 콘솔 > 프로젝트 설정 > 내 앱(웹)의 값을 넣으세요. 이 파일은 git에 올라가지 않습니다.
+- 키 파일이 없으면 `backend/data/local_db.json`에 저장하고, 처음 실행할 때 예시 작품 7개를 넣어 둡니다.
+- Firebase에 예시 작품을 넣으려면 `python backend/seed_products.py`를 한 번 실행합니다.
+- 테스트: `python -m pytest backend -q`
 
 ### 상품 파트 주소
 
