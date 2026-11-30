@@ -11,6 +11,7 @@
   const illustrations = result.querySelectorAll("[data-result-art]");
   const ticketCount = document.querySelector("#ticketCount");
 
+  // backend/roulette/routes.py 의 WHEEL 과 칸 순서가 같아야 한다. (서버가 칸 번호 index 를 돌려줌)
   const wheel = ["튤립 화분", null, "포근방석", null, "햇살창문", null];
   const artByReward = {"튤립 화분": "tulip", "포근방석": "cushion", "햇살창문": "window"};
   const SLICE = 360 / wheel.length; 
@@ -29,9 +30,9 @@
     hint.textContent = originalHintText;
   }
 
-  function updateTicketCount() {
-    const userId = localStorage.getItem("id");
-    ticketCount.textContent = userId ? DB.getTicket(userId) : 0;
+  /* 남은 뽑기권 숫자 바꾸기 */
+  function updateTicketCount(count) {
+    ticketCount.textContent = count;
   }
 
   /* 결과 팝업 함수 */
@@ -74,22 +75,31 @@
 
     if (needLogin) {
       needLogin = false;
-      const here = location.pathname.split("/").pop();   // "roulette.html"
-      location.href = `login.html?next=${encodeURIComponent(here)}`;
+      location.href = spin.dataset.loginUrl;   // 템플릿의 data-login-url (로그인 화면)
     }
   });
 
-  spin.addEventListener("click", () => {
-    /* 로그인 확인 -> 뽑기권 차감 -> 회전 시작 -> 결과 팝업 */
-    const userId = localStorage.getItem("id");
-    if (!userId) { showLoginRequired(); return; }
+  spin.addEventListener("click", async () => {
+    /* 서버에 요청 -> (서버) 로그인 확인, 뽑기권 차감, 결과 뽑기 -> 회전 -> 결과 팝업 */
+    spin.disabled = true;
+    let response, data;
+    try {
+      response = await fetch(spin.dataset.spinUrl, { method: "POST" });   // /api/roulette/spin
+      data = await response.json();
+    } catch (error) {
+      console.error(error);
+      spin.disabled = false;
+      alert("잠시 후 다시 시도해 주세요.");
+      return;
+    }
 
-    if (!DB.useTicket(userId)) { showNoTicket(); return; }
-    updateTicketCount();
-    
+    if (response.status === 401) { showLoginRequired(); return; }
+    if (response.status === 400) { updateTicketCount(data.tickets ?? 0); showNoTicket(); return; }
+
+    updateTicketCount(data.tickets);
     startSpinning();
 
-    const index = Math.floor(Math.random() * wheel.length);
+    const index = data.index;          // 서버가 뽑은 칸 번호
     const reward = wheel[index];
 
     const target = (360 - index * SLICE) % 360; 
@@ -103,5 +113,4 @@
     wheelImage.addEventListener("transitionend", () => showResult(reward), { once: true });
   });
 
-  updateTicketCount();
 })();

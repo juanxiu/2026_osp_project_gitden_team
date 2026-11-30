@@ -2,24 +2,16 @@
   const form = document.querySelector(".request-form");
   const request = document.querySelector("#request-text");
   const images = form.elements.namedItem("ref_images");
-  const imageError = form.querySelector(".request-error");
+  const imageError = form.querySelector("[data-image-error]");
   const confirmation = document.querySelector("#commission-confirmation");
   const preview = form.querySelector(".upload-preview");
   const MAX_IMAGES = 3;
 
-  const productId = new URLSearchParams(location.search).get("product") ?? "linen"; 
-  /* 커미션 안 받는 작품이면 상품 상세로 돌려보내기 */
-  if (window.currentProduct?.commission === false) {
-    alert("이 작품은 커미션을 받지 않아요.");
-    location.replace(document.querySelector("[data-product-link]").href);
-    return;
-  }
-
   /* 로그인 확인 */
   const loginDialog = document.querySelector("#login-required");
+  const isLoggedIn = form.dataset.loggedIn === "true";   // 템플릿에서 session['id'] 여부를 넣어 줌
   function goToLogin() {
-    const here = location.pathname.split("/").pop() + location.search; 
-    location.href = `templates/login.html?next=${encodeURIComponent("../" + here)}`;
+    location.href = form.dataset.loginUrl;   // 로그인 화면
   }
   loginDialog.addEventListener("close", goToLogin);
 
@@ -81,30 +73,16 @@
     }
 
     /* 로그인 여부 확인 */
-    const userId = localStorage.getItem("id");
-    if (!userId || !CommissionDB.getUser(userId)) { 
+    if (!isLoggedIn) {
       loginDialog.showModal();
-      return; 
-    }
-
-    /* 요청 저장 성공 시에만 팝업 열기 */
-    const data = {
-      productId: currentProduct.id,
-      sellerId: currentProduct.seller,
-      message,
-      images: selectedFiles.map(({ name, size, type }) => ({ name, size, type })),
-    };
-
-    if (!CommissionDB.insertCommission(userId, data)) {
-      imageError.textContent = "요청사항을 저장하지 못했어요. 다시 시도해 주세요.";
-      imageError.style.fontWeight = "700";
       return;
     }
 
-    confirmation.querySelector(".commission-request-preview").textContent = message;
-    form.reset(); 
-    selectedFiles = []; 
-    updateImages();
-    confirmation.showModal();
+    /* 검사를 통과 -> 서버에 제출 (사진도 같이) */
+    form.submit();
   });
+  /* 저장 후 ?done=1 로 돌아오면 완료 팝업 */
+  if (confirmation.dataset.completed === "true") {
+    confirmation.showModal();
+  }
 })();
