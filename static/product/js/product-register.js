@@ -1,7 +1,5 @@
 /* ==========================================================
   깃든마켓 · 상품 등록
-  - 로그인하지 않았으면 "로그인이 필요해요" 팝업을 띄운다.
-    (팀 공통 규칙: 로그인한 아이디는 localStorage의 "id"에 있다. 룰렛·커미션과 같은 방식)
   - 등록하기를 누르면 필수 칸을 검사하고, 비어 있거나 틀린 칸 바로 아래에 오류 문구를 보여 준다.
   - 고른 사진을 썸네일로 보여 주고, 첫 장에 "대표" 표시를 붙인다.
   - 등록하기를 두 번 눌러 같은 상품이 두 번 올라가지 않게 막는다.
@@ -10,19 +8,6 @@
 (() => {
   const form = document.querySelector("[data-product-form]");
   if (!form) return;
-
-  /* ---------- 로그인 확인 ---------- */
-  const loginModal = document.querySelector("[data-login-modal]");
-  const userId = localStorage.getItem("id");
-
-  if (!userId) {
-    loginModal.classList.add("is-open");
-    loginModal.querySelector(".pg-btn--dark").focus();
-  } else {
-    // 판매자 ID는 로그인한 아이디로 채운다.
-    const sellerInput = form.querySelector("#seller_id");
-    if (!sellerInput.value || sellerInput.value === sellerInput.defaultValue) sellerInput.value = userId;
-  }
 
   /* ---------- 칸별 검사 규칙 ---------- */
   const input = form.querySelector("#picture");
@@ -91,12 +76,6 @@
 
   /* ---------- 등록하기 ---------- */
   form.addEventListener("submit", (event) => {
-    if (!localStorage.getItem("id")) {
-      event.preventDefault();
-      loginModal.classList.add("is-open");
-      return;
-    }
-
     const invalid = Object.keys(rules).filter((name) => validate(name));
     if (invalid.length) {
       event.preventDefault();

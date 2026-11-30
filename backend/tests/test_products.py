@@ -177,9 +177,8 @@ def test_detail_location_needs_pin(client, app):
     assert "address_detail" not in app.config["DB"].store.get("products", product_id)
 
 
-def test_register_page_has_login_modal_and_inline_errors(client):
+def test_register_page_has_inline_errors(client):
     page = client.get("/products/new").get_data(as_text=True)
-    assert "data-login-modal" in page and "/templates/login.html" in page
     assert "novalidate" in page
     assert 'id="product_name-error" hidden' in page
     assert "pg-form-alert" not in page
