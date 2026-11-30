@@ -212,7 +212,7 @@ def test_legacy_links_still_work(client):
     assert client.get("/assets/heart.svg").status_code == 200
     # 서버 코드와 데이터는 밖으로 내보내지 않는다.
     for url in ["/app.py", "/database.py", "/data/local_db.json", "/authentication/firebase_auth.example.json",
-                "/templates/product/list.html", "/backend/app.py", "/static/../backend/app.py", "/.git/config"]:
+                "/templates/product/product_list.html", "/backend/app.py", "/static/../backend/app.py", "/.git/config"]:
         assert client.get(url).status_code == 404, url
 
 

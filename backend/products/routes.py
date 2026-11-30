@@ -2,11 +2,11 @@
 
 | 주소                         | 함수        | 화면                          |
 | ---------------------------- | ----------- | ----------------------------- |
-| GET  /                       | index       | templates/product/list.html     |
-| GET  /products/new           | register    | templates/product/register.html |
+| GET  /                       | index       | templates/product/product_list.html     |
+| GET  /products/new           | register    | templates/product/product_register.html |
 | POST /products               | create      | (저장 후 등록 결과로 이동)    |
-| GET  /products/<id>/result   | result      | templates/product/result.html   |
-| GET  /products/<id>          | detail      | templates/product/detail.html   |
+| GET  /products/<id>/result   | result      | templates/product/product_result.html   |
+| GET  /products/<id>          | detail      | templates/product/product_detail.html   |
 | GET  /api/products/<id>      | api_detail  | 리뷰·커미션 화면용 JSON        |
 """
 
@@ -15,7 +15,7 @@ import os
 
 from flask import Blueprint, current_app, jsonify, redirect, render_template, request, url_for
 
-from .forms import CATEGORIES, MAX_IMAGES, STATUSES, remove_pictures, save_pictures, validate_product
+from .product_form import CATEGORIES, MAX_IMAGES, STATUSES, remove_pictures, save_pictures, validate_product
 
 bp = Blueprint("products", __name__)
 
@@ -57,7 +57,7 @@ def won(value):
 
 @bp.app_template_filter("image_url")
 def image_url(path):
-    return url_for("static", filename=path or "product/images/register/add-photo.svg")
+    return url_for("static", filename=path or "product/images/product-register/add-photo.svg")
 
 
 @bp.app_context_processor
@@ -83,7 +83,7 @@ def index():
     by_id = {product["id"]: product for product in all_products}
 
     return render_template(
-        "product/list.html",
+        "product/product_list.html",
         query=query,
         featured=all_products[:2],
         collections=[
@@ -138,7 +138,7 @@ def too_large(_error):
 @bp.get("/products/<product_id>/result")
 def result(product_id):
     product = db().get_product(product_id)
-    return render_template("product/result.html", product=product) if product else _not_found()
+    return render_template("product/product_result.html", product=product) if product else _not_found()
 
 
 @bp.get("/products/<product_id>")
@@ -148,7 +148,7 @@ def detail(product_id):
         return _not_found()
     others = [p for p in db().get_products() if p["id"] != product_id]
     others.sort(key=lambda p: p.get("category") != product.get("category"))  # 같은 카테고리 먼저
-    return render_template("product/detail.html", product=product, related=others[:4])
+    return render_template("product/product_detail.html", product=product, related=others[:4])
 
 
 @bp.get("/api/products/<product_id>")
@@ -202,7 +202,7 @@ def legacy_not_found():
 
 def _form_page(values=None, errors=None, status=200):
     return render_template(
-        "product/register.html",
+        "product/product_register.html",
         values=values or {"seller_id": "ewha_creator02", "status": STATUSES[0]},
         errors=errors or {},
         categories=CATEGORIES,
@@ -212,7 +212,7 @@ def _form_page(values=None, errors=None, status=200):
 
 
 def _not_found():
-    return render_template("product/not_found.html"), 404
+    return render_template("product/product_not_found.html"), 404
 
 
 def _search_text(product):

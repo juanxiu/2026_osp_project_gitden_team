@@ -16,7 +16,7 @@ from flask import Flask, abort, send_from_directory
 
 from database import DBhandler
 from products import bp as products_bp
-from products.forms import MAX_IMAGES
+from products.product_form import MAX_IMAGES
 
 BACKEND = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(BACKEND)  # 저장소 맨 위 폴더 (templates/, static/, 팀원들의 html)
@@ -45,7 +45,7 @@ def create_app(test_config=None):
     db = app.config.get("DB") or DBhandler.from_config(app.config["FIREBASE_CONFIG"], app.config["LOCAL_DB"])
     app.config["DB"] = db
     if db.backend == "local" and app.config["SEED_LOCAL_DB"] and db.count_products() == 0:
-        from products.seed import seed
+        from products.seed_products import seed
 
         seed(db)
 

@@ -3,12 +3,12 @@
   <form class="market-search" action="{{ url_for('products.index') }}" method="get" role="search">
     <input type="search" name="q" value="{{ query or '' }}" placeholder="머그가 필요한 순간" aria-label="작품 검색" />
     <button class="market-search-button" type="submit" aria-label="검색">
-      <img src="{{ url_for('static', filename='product/images/register/search.svg') }}" alt="" />
+      <img src="{{ url_for('static', filename='product/images/product-register/search.svg') }}" alt="" />
     </button>
   </form>
   <a class="market-trending" href="{{ url_for('products.index', q='뜨개 키링') }}">
     <strong>2</strong> 뜨개 키링
-    <img src="{{ url_for('static', filename='product/images/register/trending-chevron.svg') }}" alt="" />
+    <img src="{{ url_for('static', filename='product/images/product-register/trending-chevron.svg') }}" alt="" />
   </a>
   <nav class="market-account" aria-label="계정">
     <span class="market-shortcut"><img src="/assets/heart.svg" alt="" />관심</span>
