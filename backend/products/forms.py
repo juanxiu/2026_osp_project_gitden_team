@@ -12,7 +12,7 @@ MAX_IMAGES = 5
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 
-# trade-location-map.js의 캠퍼스 사각형과 같은 값
+# static/product/js/trade-location-map.js의 캠퍼스 사각형과 같은 값
 CAMPUS_SW = (37.5597, 126.9428)
 CAMPUS_NE = (37.5682, 126.9515)
 
@@ -140,8 +140,8 @@ def _looks_like_image(head):
     )
 
 
-def save_pictures(pictures, static_folder, upload_dir="images/uploads"):
-    """사진을 static/images/uploads에 새 이름으로 저장하고, static 기준 경로 목록을 돌려준다."""
+def save_pictures(pictures, static_folder, upload_dir="product/images/uploads"):
+    """사진을 static/product/images/uploads에 새 이름으로 저장하고, static 기준 경로 목록을 돌려준다."""
     target = os.path.join(static_folder, upload_dir)
     os.makedirs(target, exist_ok=True)
     saved = []

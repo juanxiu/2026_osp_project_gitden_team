@@ -9,11 +9,29 @@ pip install -r requirements.txt
 python backend/app.py    # 저장소 맨 위 폴더에서 실행, http://localhost:5000
 ```
 
-- 백엔드 파이썬 코드는 `backend/`에, 화면은 `templates/`와 `static/`에 있습니다.
 - `backend/authentication/firebase_auth.json`이 있으면 Firebase Realtime Database(`opensw-f8acb`)에 저장합니다. `backend/authentication/firebase_auth.example.json`을 복사한 뒤 Firebase 콘솔 > 프로젝트 설정 > 내 앱(웹)의 값을 넣으세요. 이 파일은 git에 올라가지 않습니다.
 - 키 파일이 없으면 `backend/data/local_db.json`에 저장하고, 처음 실행할 때 예시 작품 7개를 넣어 둡니다.
-- Firebase에 예시 작품을 넣으려면 `python backend/seed_products.py`를 한 번 실행합니다.
+- Firebase에 예시 작품을 넣으려면 `python backend/products/seed.py`를 한 번 실행합니다.
 - 테스트: `python -m pytest backend -q`
+
+### 상품 파트 폴더 구조
+
+```text
+backend/
+├── app.py                  # Flask 앱 생성, Blueprint 등록, 팀원 정적 화면 연결
+├── database.py             # DBhandler (Firebase Realtime DB / 로컬 JSON)
+├── authentication/         # Firebase 설정 (firebase_auth.json은 git에 올리지 않음)
+├── products/               # 상품 파트 Blueprint
+│   ├── routes.py           #   주소와 화면 연결
+│   ├── forms.py            #   등록 폼 검사, 사진 저장
+│   └── seed.py             #   예시 작품 데이터
+└── tests/test_products.py
+templates/product/          # list · register · detail · result · not_found, _market_header
+static/product/
+├── css/                    # product · list · register · market-header
+├── js/                     # detail · register · trade-location-map
+└── images/                 # list · register · samples · uploads(올린 사진, git 제외)
+```
 
 ### 상품 파트 주소
 
@@ -30,10 +48,10 @@ python backend/app.py    # 저장소 맨 위 폴더에서 실행, http://localho
 
 | 화면 | 파일 |
 | --- | --- |
-| 상품 목록 | [templates/product_list.html](templates/product_list.html) |
-| 상품 등록 | [templates/product_register.html](templates/product_register.html) |
-| 상품 상세 | [templates/product_detail.html](templates/product_detail.html) |
-| 등록 결과 | [templates/product_result.html](templates/product_result.html) |
+| 상품 목록 | [templates/product/list.html](templates/product/list.html) |
+| 상품 등록 | [templates/product/register.html](templates/product/register.html) |
+| 상품 상세 | [templates/product/detail.html](templates/product/detail.html) |
+| 등록 결과 | [templates/product/result.html](templates/product/result.html) |
 | 리뷰 목록 | [review_list.html](review_list.html) |
 | 리뷰 작성 | [review_write.html](review_write.html) |
 | 리뷰 상세 | [review_detail.html](review_detail.html) |

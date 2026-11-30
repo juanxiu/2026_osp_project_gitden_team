@@ -4,13 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>등록 결과 · {{ product.name }} | 깃든 마켓</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/product.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='product/css/product.css') }}" />
   </head>
   <body>
     <main>
       <div class="pg">
         <div class="pg-back">
-          <a href="{{ url_for('product_register') }}">
+          <a href="{{ url_for('products.register') }}">
             <svg
               width="20"
               height="18"
@@ -107,9 +107,9 @@
         </div>
 
         <div class="pg-after">
-          <a class="pg-btn pg-btn--dark" href="{{ url_for('product_list') }}">목록으로</a>
-          <a class="pg-btn pg-btn--outline" href="{{ url_for('product_detail', product_id=product.id) }}">상품 상세 보기</a>
-          <a class="pg-btn pg-btn--outline" href="{{ url_for('product_register') }}">상품 더 등록하기</a>
+          <a class="pg-btn pg-btn--dark" href="{{ url_for('products.index') }}">목록으로</a>
+          <a class="pg-btn pg-btn--outline" href="{{ url_for('products.detail', product_id=product.id) }}">상품 상세 보기</a>
+          <a class="pg-btn pg-btn--outline" href="{{ url_for('products.register') }}">상품 더 등록하기</a>
         </div>
       </div>
     </main>

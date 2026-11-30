@@ -1,6 +1,6 @@
 """처음 화면에 보이던 예시 작품을 DB에 넣는다.
 
-    python backend/seed_products.py
+    python backend/products/seed.py
 
 이미 같은 id의 상품이 있으면 건너뛴다. (Firebase 키가 있으면 Firebase에, 없으면 로컬 JSON에 저장)
 """
@@ -18,7 +18,7 @@ SEED_PRODUCTS = {
         "address_detail": "B4층 입구 앞",
         "lat": 37.56225,
         "lng": 126.94685,
-        "images": ["images/product_1.jpeg"],
+        "images": ["product/images/samples/product_1.jpeg"],
         "review_count": 6,
     },
     "linen": {
@@ -30,7 +30,7 @@ SEED_PRODUCTS = {
         "description": "열쇠와 이어폰처럼 작은 물건을 한곳에 모아 담는 린넨 파우치예요. 끈을 당겨 닫을 수 있어요.",
         "commission": True,
         "address": "이화여자대학교 정문",
-        "images": ["images/product-list/linen.png"],
+        "images": ["product/images/list/linen.png"],
     },
     "vase": {
         "name": "백유 미니 화병",
@@ -41,7 +41,7 @@ SEED_PRODUCTS = {
         "description": "책상이나 선반에 꽃 한 송이를 꽂아 두기 좋은 작은 화병이에요.",
         "commission": False,
         "address": "이화여자대학교 조형예술관",
-        "images": ["images/product-list/vase.png"],
+        "images": ["product/images/list/vase.png"],
     },
     "bookmark": {
         "name": "책장 그림 책갈피",
@@ -52,7 +52,7 @@ SEED_PRODUCTS = {
         "description": "책장 그림을 담은 종이 책갈피예요. 읽던 페이지에 끼워 두세요.",
         "commission": False,
         "address": "이화여자대학교 중앙도서관",
-        "images": ["images/product-list/bookmark.png"],
+        "images": ["product/images/list/bookmark.png"],
     },
     "postcard": {
         "name": "식물 드로잉 엽서",
@@ -63,7 +63,7 @@ SEED_PRODUCTS = {
         "description": "잎맥과 줄기를 가는 선으로 그린 엽서예요. 뒷면에 짧은 안부를 적어 보세요.",
         "commission": True,
         "address": "이화여자대학교 학생문화관",
-        "images": ["images/product-list/postcard.png"],
+        "images": ["product/images/list/postcard.png"],
     },
     "sunflower": {
         "name": "뜨개 해바라기 키링",
@@ -74,7 +74,7 @@ SEED_PRODUCTS = {
         "description": "뜨개로 만든 해바라기 키링이에요. 가방이나 열쇠에 달아 사용할 수 있어요.",
         "commission": True,
         "address": "이화여자대학교 ECC",
-        "images": ["images/product-list/sunflower.png"],
+        "images": ["product/images/list/sunflower.png"],
     },
     "beads": {
         "name": "청록 비즈 팔찌",
@@ -85,7 +85,7 @@ SEED_PRODUCTS = {
         "description": "청록색 비즈를 엮은 팔찌예요. 비즈마다 색과 무늬가 조금씩 달라요.",
         "commission": False,
         "address": "이화여자대학교 정문",
-        "images": ["images/product-list/beads.png"],
+        "images": ["product/images/list/beads.png"],
     },
 }
 
@@ -105,6 +105,10 @@ def seed(db):
 
 
 if __name__ == "__main__":
+    import os
+    import sys
+
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # backend/
     from app import create_app
 
     app = create_app()

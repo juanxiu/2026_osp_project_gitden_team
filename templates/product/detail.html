@@ -4,14 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{{ product.name }} | 깃든 마켓</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/product.css') }}" />
-    <script src="{{ url_for('static', filename='js/product-detail.js') }}" defer></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='product/css/product.css') }}" />
+    <script src="{{ url_for('static', filename='product/js/detail.js') }}" defer></script>
   </head>
   <body data-product-page="detail">
     <main>
       <div class="pg">
         <div class="pg-back">
-          <a href="{{ url_for('product_list') }}">
+          <a href="{{ url_for('products.index') }}">
             <svg
               width="20"
               height="18"
@@ -30,8 +30,8 @@
         </div>
 
         <div class="pg-crumb" role="navigation" aria-label="경로">
-          <a href="{{ url_for('product_list') }}">홈</a><span>›</span><a href="{{ url_for('product_list') }}#all-products">작품</a><span>›</span
-          ><a href="{{ url_for('product_list', q=product.category) }}">{{ product.category or '기타' }}</a>
+          <a href="{{ url_for('products.index') }}">홈</a><span>›</span><a href="{{ url_for('products.index') }}#all-products">작품</a><span>›</span
+          ><a href="{{ url_for('products.index', q=product.category) }}">{{ product.category or '기타' }}</a>
         </div>
 
         <!-- ===== 상단: 왼쪽 큰 사진 / 오른쪽 구매 정보 ===== -->
@@ -70,7 +70,7 @@
           </div>
 
           <div class="pg-info">
-            <a class="pg-seller" href="{{ url_for('product_list', q=product.seller_id) }}">
+            <a class="pg-seller" href="{{ url_for('products.index', q=product.seller_id) }}">
               <i></i><span>{{ product.seller_id }}</span>
               <svg
                 width="6"
@@ -240,14 +240,14 @@
         <section aria-labelledby="related-title">
           <div class="pg-related-head">
             <h2 id="related-title">같이 보면 좋은 상품</h2>
-            <a href="{{ url_for('product_list') }}">더보기 ›</a>
+            <a href="{{ url_for('products.index') }}">더보기 ›</a>
           </div>
           {% if related %}
           <ul class="pg-related">
             {% for item in related %}
             <li class="pg-card-item">
               <div class="pg-thumbbox">
-                <a href="{{ url_for('product_detail', product_id=item.id) }}" aria-label="{{ item.name }}">
+                <a href="{{ url_for('products.detail', product_id=item.id) }}" aria-label="{{ item.name }}">
                   <img src="{{ (item.images[0] if item.images else '') | image_url }}" alt="{{ item.name }}" loading="lazy" />
                 </a>
                 <a

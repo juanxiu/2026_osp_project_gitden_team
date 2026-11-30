@@ -199,7 +199,7 @@ def test_api_matches_preview_format(client):
     assert data["name"] == "린넨 스트링 파우치"
     assert data["price"] == "16,000원"
     assert data["seller"] == "linen_sori"
-    assert data["image"].startswith("/static/images/")
+    assert data["image"].startswith("/static/product/images/")
 
 
 def test_legacy_links_still_work(client):
@@ -212,7 +212,7 @@ def test_legacy_links_still_work(client):
     assert client.get("/assets/heart.svg").status_code == 200
     # 서버 코드와 데이터는 밖으로 내보내지 않는다.
     for url in ["/app.py", "/database.py", "/data/local_db.json", "/authentication/firebase_auth.example.json",
-                "/templates/partials/market_header.html", "/.git/config"]:
+                "/templates/product/list.html", "/backend/app.py", "/static/../backend/app.py", "/.git/config"]:
         assert client.get(url).status_code == 404, url
 
 

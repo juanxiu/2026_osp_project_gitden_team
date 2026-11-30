@@ -3,7 +3,7 @@ backend/authentication/firebase_auth.json
 
 # 로컬 실행용 데이터와 업로드한 사진
 backend/data/
-static/images/uploads/
+static/product/images/uploads/
 
 __pycache__/
 *.pyc
