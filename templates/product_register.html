@@ -15,17 +15,30 @@
           <div class="market-header-top">
             <a class="market-logo" href="../product_list.html">깃든마켓</a>
             <div class="market-search">
-              <input type="search" placeholder="머그가 필요한 순간" aria-label="작품 검색" />
+              <input
+                type="search"
+                placeholder="머그가 필요한 순간"
+                aria-label="작품 검색"
+              />
               <img src="../static/images/product-register/search.svg" alt="" />
             </div>
             <span class="market-trending">
               <strong>2</strong> 뜨개 키링
-              <img src="../static/images/product-register/trending-chevron.svg" alt="" />
+              <img
+                src="../static/images/product-register/trending-chevron.svg"
+                alt=""
+              />
             </span>
             <nav class="market-account" aria-label="계정">
-              <span class="market-shortcut"><img src="../assets/heart.svg" alt="" />관심</span>
-              <span class="market-shortcut"><img src="../assets/user.svg" alt="" />내 정보</span>
-              <span class="market-shortcut"><img src="../assets/cart.svg" alt="" />장바구니</span>
+              <span class="market-shortcut"
+                ><img src="../assets/heart.svg" alt="" />관심</span
+              >
+              <span class="market-shortcut"
+                ><img src="../assets/user.svg" alt="" />내 정보</span
+              >
+              <span class="market-shortcut"
+                ><img src="../assets/cart.svg" alt="" />장바구니</span
+              >
               <a class="market-sign-in" href="login.html">로그아웃</a>
             </nav>
           </div>
@@ -95,7 +108,10 @@
                 <label class="pg-label" for="address">거래 희망 장소 *</label>
                 <div class="pg-control">
                   <div class="pg-input-icon">
-                    <img src="../static/images/product-register/pin.svg" alt="" />
+                    <img
+                      src="../static/images/product-register/pin.svg"
+                      alt=""
+                    />
                     <input
                       class="pg-input"
                       type="text"
@@ -108,6 +124,9 @@
                   <p class="pg-help">
                     직접 입력하거나, 오른쪽 지도에서 핀을 찍어 선택할 수 있어요.
                   </p>
+                  <!-- 지도에서 핀을 찍으면 좌표가 채워진다. 직접 입력하면 비어 있다. -->
+                  <input type="hidden" id="lat" name="lat" />
+                  <input type="hidden" id="lng" name="lng" />
                 </div>
               </div>
 
@@ -167,14 +186,23 @@
                       multiple
                       required
                     />
-                    <span class="pg-file-button" aria-hidden="true">파일 선택</span>
-                    <span class="pg-file-empty" aria-hidden="true">선택된 파일 없음</span>
-                    <span class="pg-file-selected" aria-hidden="true">사진이 선택되었어요</span>
+                    <span class="pg-file-button" aria-hidden="true"
+                      >파일 선택</span
+                    >
+                    <span class="pg-file-empty" aria-hidden="true"
+                      >선택된 파일 없음</span
+                    >
+                    <span class="pg-file-selected" aria-hidden="true"
+                      >사진이 선택되었어요</span
+                    >
                     <span class="pg-file-count" aria-hidden="true">0 / 5</span>
                   </div>
                   <div class="pg-thumbs">
                     <label class="pg-add-photo" for="picture">
-                      <img src="../static/images/product-register/add-photo.svg" alt="사진 추가" />
+                      <img
+                        src="../static/images/product-register/add-photo.svg"
+                        alt="사진 추가"
+                      />
                     </label>
                   </div>
                   <p class="pg-help" id="picture-help">
@@ -185,7 +213,10 @@
               </div>
 
               <div class="pg-actions">
-                <a class="pg-btn pg-btn--dark pg-btn--block" href="product_result.html">
+                <a
+                  class="pg-btn pg-btn--dark pg-btn--block"
+                  href="product_result.html"
+                >
                   등록하기
                 </a>
               </div>
@@ -195,6 +226,7 @@
             <aside
               class="pg-card pg-map-panel"
               aria-label="지도에서 거래 희망 장소 선택"
+              data-trade-map
             >
               <div>
                 <h2>지도에서 선택하기</h2>
@@ -205,15 +237,47 @@
 
               <div class="pg-map pg-register-map">
                 <div class="pg-map-drawing" aria-hidden="true">
-                  <img class="pg-map-road-bottom" src="../static/images/product-register/road-horizontal.svg" alt="" />
-                  <img class="pg-map-road-left" src="../static/images/product-register/road-vertical.svg" alt="" />
-                  <img class="pg-map-road-right" src="../static/images/product-register/road-vertical.svg" alt="" />
+                  <img
+                    class="pg-map-road-bottom"
+                    src="../static/images/product-register/road-horizontal.svg"
+                    alt=""
+                  />
+                  <img
+                    class="pg-map-road-left"
+                    src="../static/images/product-register/road-vertical.svg"
+                    alt=""
+                  />
+                  <img
+                    class="pg-map-road-right"
+                    src="../static/images/product-register/road-vertical.svg"
+                    alt=""
+                  />
                   <div class="pg-campus-boundary"></div>
-                  <img class="pg-map-path-cross" src="../static/images/product-register/path-horizontal.svg" alt="" />
-                  <img class="pg-map-path-west" src="../static/images/product-register/path-vertical.svg" alt="" />
-                  <img class="pg-map-path-east" src="../static/images/product-register/path-vertical.svg" alt="" />
-                  <img class="pg-map-lawn" src="../static/images/product-register/lawn.svg" alt="" />
-                  <img class="pg-map-pond" src="../static/images/product-register/pond.svg" alt="" />
+                  <img
+                    class="pg-map-path-cross"
+                    src="../static/images/product-register/path-horizontal.svg"
+                    alt=""
+                  />
+                  <img
+                    class="pg-map-path-west"
+                    src="../static/images/product-register/path-vertical.svg"
+                    alt=""
+                  />
+                  <img
+                    class="pg-map-path-east"
+                    src="../static/images/product-register/path-vertical.svg"
+                    alt=""
+                  />
+                  <img
+                    class="pg-map-lawn"
+                    src="../static/images/product-register/lawn.svg"
+                    alt=""
+                  />
+                  <img
+                    class="pg-map-pond"
+                    src="../static/images/product-register/pond.svg"
+                    alt=""
+                  />
                   <div class="pg-campus-building pg-campus-west"></div>
                   <div class="pg-campus-building pg-campus-hakmun">학문관</div>
                   <div class="pg-campus-building pg-campus-ecc">ECC</div>
@@ -222,12 +286,32 @@
                   <span class="pg-campus-name">이화여대 캠퍼스</span>
                   <span class="pg-campus-gate">정문</span>
                 </div>
-                <div class="pg-zoom" aria-hidden="true">
-                  <button type="button" disabled>+</button>
-                  <button type="button" disabled>−</button>
+                <!-- 카카오맵이 그려지는 자리. 지도를 못 불러오면 위의 그림 지도가 보인다. -->
+                <div class="pg-kakao-map" id="trade-map"></div>
+                <div class="pg-zoom">
+                  <button
+                    type="button"
+                    data-zoom="in"
+                    aria-label="지도 확대"
+                    disabled
+                  >
+                    +
+                  </button>
+                  <button
+                    type="button"
+                    data-zoom="out"
+                    aria-label="지도 축소"
+                    disabled
+                  >
+                    −
+                  </button>
                 </div>
-                <span class="pg-map-hint">원하면 지도를 눌러 핀을 찍어보세요.</span>
-                <span class="pg-map-note">캠퍼스 밖에는 핀을 찍을 수 없어요.</span>
+                <span class="pg-map-hint"
+                  >원하면 지도를 눌러 핀을 찍어보세요.</span
+                >
+                <span class="pg-map-note" role="status"
+                  >캠퍼스 밖에는 핀을 찍을 수 없어요.</span
+                >
               </div>
 
               <div class="pg-selected">
@@ -266,12 +350,17 @@
             <p>지금 나가면 입력한 내용과 사진이 저장되지 않아요.</p>
             <div class="pg-modal-btns">
               <a class="pg-btn pg-btn--outline" href="#">계속 작성하기</a>
-              <a class="pg-btn pg-btn--dark" href="../product_list.html">나가기</a>
+              <a class="pg-btn pg-btn--dark" href="../product_list.html"
+                >나가기</a
+              >
             </div>
           </div>
         </div>
         <footer class="pg-register-footer">깃든마켓</footer>
       </div>
     </main>
+    <!-- 카카오맵 SDK: appkey에 JavaScript 키를 넣는다. services는 주소 변환(Geocoder)용 -->
+    <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=30d79ba72d8ca7ec127139ddf55b5b2d&libraries=services&autoload=false"></script>
+    <script src="../static/js/trade-location-map.js"></script>
   </body>
 </html>

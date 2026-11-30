@@ -148,14 +148,38 @@
   position: absolute;
 }
 
-.pg-map-road-bottom { top: 584px; left: -7px; }
-.pg-map-road-left { top: -6px; left: 20px; }
-.pg-map-road-right { top: -6px; left: 483px; }
-.pg-map-path-cross { top: 339px; left: 67px; }
-.pg-map-path-west { top: 77px; left: 223px; }
-.pg-map-path-east { top: 77px; left: 374px; }
-.pg-map-lawn { top: 96px; left: 83px; }
-.pg-map-pond { top: 426px; left: 395px; }
+.pg-map-road-bottom {
+  top: 584px;
+  left: -7px;
+}
+.pg-map-road-left {
+  top: -6px;
+  left: 20px;
+}
+.pg-map-road-right {
+  top: -6px;
+  left: 483px;
+}
+.pg-map-path-cross {
+  top: 339px;
+  left: 67px;
+}
+.pg-map-path-west {
+  top: 77px;
+  left: 223px;
+}
+.pg-map-path-east {
+  top: 77px;
+  left: 374px;
+}
+.pg-map-lawn {
+  top: 96px;
+  left: 83px;
+}
+.pg-map-pond {
+  top: 426px;
+  left: 395px;
+}
 
 .pg-campus-boundary {
   top: 48px;
@@ -182,13 +206,45 @@
   background: #c3d6bf;
 }
 
-.pg-campus-west { top: 413px; left: 78px; width: 104px; height: 83px; }
-.pg-campus-hakmun { top: 103px; left: 260px; width: 104px; height: 96px; }
-.pg-campus-ecc { top: 399px; left: 260px; width: 104px; height: 83px; }
-.pg-campus-hall { top: 103px; left: 395px; width: 62px; height: 96px; padding-left: 10px; }
-.pg-campus-south { top: 509px; left: 291px; width: 73px; height: 62px; }
-.pg-campus-name { top: 24px; left: 62px; }
-.pg-campus-gate { top: 578px; left: 239px; }
+.pg-campus-west {
+  top: 413px;
+  left: 78px;
+  width: 104px;
+  height: 83px;
+}
+.pg-campus-hakmun {
+  top: 103px;
+  left: 260px;
+  width: 104px;
+  height: 96px;
+}
+.pg-campus-ecc {
+  top: 399px;
+  left: 260px;
+  width: 104px;
+  height: 83px;
+}
+.pg-campus-hall {
+  top: 103px;
+  left: 395px;
+  width: 62px;
+  height: 96px;
+  padding-left: 10px;
+}
+.pg-campus-south {
+  top: 509px;
+  left: 291px;
+  width: 73px;
+  height: 62px;
+}
+.pg-campus-name {
+  top: 24px;
+  left: 62px;
+}
+.pg-campus-gate {
+  top: 578px;
+  left: 239px;
+}
 
 .register-page .pg-zoom button:disabled {
   color: var(--ink);
@@ -229,4 +285,65 @@
     padding: 8px 10px;
     font-size: 12px;
   }
+}
+
+/* ---------- 지도에서 선택하기 (카카오맵) ---------- */
+.register-page .pg-kakao-map {
+  position: absolute;
+  inset: 0;
+  z-index: 0; /* 지도 내부 레이어를 이 상자 안에 가둔다 */
+  display: none;
+}
+.register-page .pg-register-map.is-map-ready .pg-kakao-map {
+  display: block;
+}
+.register-page .pg-register-map.is-map-ready .pg-map-drawing {
+  display: none; /* 실제 지도가 뜨면 그림 지도는 숨긴다 */
+}
+.register-page .pg-zoom,
+.register-page .pg-map-hint,
+.register-page .pg-map-note {
+  z-index: 1; /* 지도 위에 띄운다 */
+}
+.register-page .pg-map-hint {
+  pointer-events: none; /* 안내 문구를 눌러도 지도가 클릭되도록 */
+}
+.register-page .pg-map-hint[hidden] {
+  display: none;
+}
+.register-page .pg-map-note {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.85);
+}
+.register-page .pg-map-note.is-error {
+  color: var(--red);
+  font-weight: 500;
+}
+.register-page .pg-zoom button:not(:disabled) {
+  cursor: pointer;
+}
+
+/* 지도 위의 핀: 이름표 + 핀 아이콘 (상품 상세 화면의 핀과 같은 모양) */
+.pg-trade-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.pg-trade-pin span {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 7px 12px;
+  border: 1.5px solid #191919;
+  border-radius: 8px;
+  background: #fff;
+  color: #191919;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.register-page .pg-selected.is-selected strong {
+  color: var(--ink); /* 장소를 고르면 진한 글자로 */
 }
