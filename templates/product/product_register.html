@@ -27,8 +27,9 @@
           <p>판매할 상품의 정보와 사진을 입력해주세요.</p>
         </div>
 
+        {# 칸 아래 오류 문구. 서버 검사 결과를 채우고, 브라우저에서는 product-register.js가 같은 자리에 쓴다. #}
         {% macro field_error(name) -%}
-          {%- if errors.get(name) %}<p class="pg-error" id="{{ name }}-error">{{ errors[name] }}</p>{% endif -%}
+          <p class="pg-error" id="{{ name }}-error"{% if not errors.get(name) %} hidden{% endif %}>{{ errors.get(name, '') }}</p>
         {%- endmacro %}
         {% macro invalid(name) -%}
           {%- if errors.get(name) %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif -%}
@@ -39,14 +40,9 @@
           action="{{ url_for('products.create') }}"
           method="post"
           enctype="multipart/form-data"
+          novalidate
           data-product-form
         >
-          {% if errors %}
-          <div class="pg-form-alert" role="alert">
-            <strong>{{ errors.get('form') or '입력한 내용을 다시 확인해 주세요.' }}</strong>
-            {% if not errors.get('form') %}<span>사진은 보안상 다시 선택해야 해요.</span>{% endif %}
-          </div>
-          {% endif %}
           <div class="pg-grid">
             <!-- ===== 왼쪽: 입력 폼 ===== -->
             <div class="pg-card">
@@ -153,7 +149,7 @@
               <div
                 class="pg-field"
                 id="address-detail-field"
-                {% if not values.get('lat') and not values.get('address_detail') and not errors.get('address_detail') %}hidden{% endif %}
+                {% if not values.get('lat') %}hidden{% endif %}
               >
                 <label class="pg-label" for="address_detail">상세 위치</label>
                 <div class="pg-control">
@@ -252,15 +248,16 @@
                       />
                     </label>
                   </div>
-                  <p class="pg-error" id="picture-error" {% if not errors.get('picture') %}hidden{% endif %}>{{ errors.get('picture', '') }}</p>
+                  {{ field_error('picture') }}
                   <p class="pg-help" id="picture-help">
-                    첫 번째 사진이 대표 사진이 돼요. (최대 5장 · JPG, PNG, WebP
-                    · 장당 5MB)
+                    1장 이상 올려 주세요. 첫 번째 사진이 대표 사진이 돼요. (최대 5장 · JPG,
+                    PNG, WebP · 장당 5MB)
                   </p>
                 </div>
               </div>
 
               <div class="pg-actions">
+                {{ field_error('form') }}
                 <button class="pg-btn pg-btn--dark pg-btn--block" type="submit">
                   등록하기
                 </button>
@@ -369,6 +366,26 @@
             </aside>
           </div>
         </form>
+
+        <!-- ===== 모달: 로그인 필요 (로그인하지 않고 상품 등록에 들어오면 열림) ===== -->
+        <div
+          class="pg-modal"
+          id="login-required-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="login-required-title"
+          aria-describedby="login-required-text"
+          data-login-modal
+        >
+          <div class="pg-modal-box">
+            <h2 id="login-required-title">로그인이 필요해요</h2>
+            <p id="login-required-text">상품 등록은 로그인 후 이용할 수 있어요.</p>
+            <div class="pg-modal-btns">
+              <a class="pg-btn pg-btn--outline" href="{{ url_for('products.index') }}">목록으로</a>
+              <a class="pg-btn pg-btn--dark" href="/templates/login.html">로그인하기</a>
+            </div>
+          </div>
+        </div>
 
         <!-- ===== 모달: 나가기 확인 (돌아가기를 누르면 열림) ===== -->
         <div

@@ -108,6 +108,8 @@ def register():
 def create():
     product, pictures, errors = validate_product(request.form, request.files)
     if errors:
+        # 보안상 브라우저가 고른 사진을 다시 채울 수 없으므로, 사진 칸에도 안내를 띄운다.
+        errors.setdefault("picture", "사진을 다시 선택해 주세요.")
         values = dict(product, product_name=product["name"], price=request.form.get("price", ""))
         return _form_page(values, errors, 400)
 

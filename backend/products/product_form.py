@@ -65,6 +65,10 @@ def validate_product(form, files):
     if lat is False:
         errors["address"] = "지도에서 고른 위치가 캠퍼스 밖이에요. 다시 골라 주세요."
         lat = lng = None
+    if lat is None:
+        # 상세 위치는 지도 핀을 기준으로 적는 칸이라, 핀이 없으면 저장하지 않는다.
+        address_detail = ""
+        errors.pop("address_detail", None)
 
     status = get("status")
     if status not in STATUSES:

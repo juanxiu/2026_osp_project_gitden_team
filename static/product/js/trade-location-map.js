@@ -141,6 +141,7 @@
       lngInput.value = "";
       pin.setMap(null);
       hint.hidden = false;
+      hideDetailField(); // 핀이 없어졌으니 그 건물 기준으로 적은 상세 위치도 지운다.
       updateSelected(
         "선택한 장소가 없어요.",
         "핀을 찍지 않고 직접 입력해도 돼요.",
@@ -219,6 +220,14 @@
     if (!detailField.hidden) return;
     detailField.hidden = false;
     detailInput.focus();
+  }
+
+  function hideDetailField() {
+    detailField.hidden = true;
+    detailInput.value = "";
+    detailInput.removeAttribute("aria-invalid");
+    const error = document.querySelector("#address_detail-error");
+    if (error) error.hidden = true;
   }
 
   function updateSelected(title, text, isSelected) {

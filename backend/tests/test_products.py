@@ -143,7 +143,9 @@ def test_invalid_fields_rerender_form(client, app, field, value, message):
     page = response.get_data(as_text=True)
     assert response.status_code == 400
     assert message in page
-    assert "입력한 내용을 다시 확인해 주세요." in page
+    assert "입력한 내용을 다시 확인해 주세요." not in page  # 화면 위 안내 상자 대신 칸 아래에 보여 준다.
+    assert f'id="{field if field != "lat" else "address"}-error">' in page
+    assert "사진을 다시 선택해 주세요." in page
     assert app.config["DB"].count_products() == before
     if field != "product_name":
         assert 'value="코바늘 컵받침"' in page  # 입력한 값은 남아 있다.
@@ -167,6 +169,20 @@ def test_request_too_large_shows_form(client):
     response = post(client, picture=[(io.BytesIO(huge), "huge.png")])
     assert response.status_code == 413
     assert "사진 용량이 너무 커요" in response.get_data(as_text=True)
+
+
+def test_detail_location_needs_pin(client, app):
+    response = post(client, lat="", lng="", address_detail="2층 창가")
+    product_id = response.headers["Location"].split("/")[2]
+    assert "address_detail" not in app.config["DB"].store.get("products", product_id)
+
+
+def test_register_page_has_login_modal_and_inline_errors(client):
+    page = client.get("/products/new").get_data(as_text=True)
+    assert "data-login-modal" in page and "/templates/login.html" in page
+    assert "novalidate" in page
+    assert 'id="product_name-error" hidden' in page
+    assert "pg-form-alert" not in page
 
 
 def test_user_text_is_escaped(client):
