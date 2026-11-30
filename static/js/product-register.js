@@ -1,7 +1,8 @@
 /* ==========================================================
   깃든마켓 · 상품 등록
   - 등록하기를 누르면 필수 칸을 검사하고, 비어 있거나 틀린 칸 바로 아래에 오류 문구를 보여 준다.
-  - 고른 사진을 썸네일로 보여 주고, 첫 장에 "대표" 표시를 붙인다.
+  - 사진은 여러 번 나눠 골라도 쌓인다. (파일 칸은 원래 새로 고르면 앞의 것을 바꿔치기한다)
+    썸네일로 보여 주고, 첫 장에 "대표" 표시, 장마다 지우기(×) 버튼을 붙인다.
   - 등록하기를 두 번 눌러 같은 상품이 두 번 올라가지 않게 막는다.
   서버(backend/products/product_form.py)도 같은 규칙으로 다시 검사한다.
 ========================================================== */
@@ -20,6 +21,7 @@
   const MAX_BYTES = 5 * 1024 * 1024;
   const TYPES = ["image/png", "image/jpeg", "image/webp"];
   let objectUrls = [];
+  let selected = []; // 지금까지 고른 사진 (최대 MAX_FILES장)
 
   const rules = {
     seller_id(value) {
@@ -103,19 +105,41 @@
     submit.textContent = "등록하기";
   });
 
-  /* ---------- 사진 미리보기 ---------- */
+  /* ---------- 사진 고르기 · 미리보기 ---------- */
   input.addEventListener("change", () => {
-    const files = Array.from(input.files);
-    showError("picture", files.length ? checkFiles(files) : "");
-    renderPreviews(files);
+    const sameFile = (a, b) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+    const added = Array.from(input.files).filter((file) => !selected.some((old) => sameFile(old, file)));
+    const merged = selected.concat(added);
+
+    let message = checkFiles(merged.slice(0, MAX_FILES));
+    if (merged.length > MAX_FILES) message = `사진은 최대 ${MAX_FILES}장까지 올릴 수 있어요.`;
+    // 형식·용량이 맞지 않는 사진은 빼고, 맞는 사진만 최대 장수까지 남긴다.
+    selected = merged.filter((file) => TYPES.includes(file.type) && file.size <= MAX_BYTES).slice(0, MAX_FILES);
+
+    syncInput();
+    showError("picture", message);
   });
 
-  function renderPreviews(files) {
+  function removeAt(index) {
+    selected.splice(index, 1);
+    syncInput();
+    showError("picture", "");
+  }
+
+  // 쌓아 둔 사진 목록을 실제 파일 칸에 다시 넣어야 폼과 함께 서버로 간다.
+  function syncInput() {
+    const transfer = new DataTransfer();
+    selected.forEach((file) => transfer.items.add(file));
+    input.files = transfer.files;
+    renderPreviews();
+  }
+
+  function renderPreviews() {
     objectUrls.forEach((url) => URL.revokeObjectURL(url));
     objectUrls = [];
     previews.querySelectorAll(".pg-thumb").forEach((thumb) => thumb.remove());
 
-    files.slice(0, MAX_FILES).forEach((file, index) => {
+    selected.forEach((file, index) => {
       const url = URL.createObjectURL(file);
       objectUrls.push(url);
 
@@ -131,10 +155,17 @@
         badge.textContent = "대표";
         thumb.append(badge);
       }
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "pg-thumb-remove";
+      remove.setAttribute("aria-label", `사진 ${index + 1} 지우기`);
+      remove.textContent = "×";
+      remove.addEventListener("click", () => removeAt(index));
+      thumb.append(remove);
       previews.insertBefore(thumb, addButton);
     });
 
-    count.textContent = `${Math.min(files.length, MAX_FILES)} / ${MAX_FILES}`;
-    addButton.hidden = files.length >= MAX_FILES;
+    count.textContent = `${selected.length} / ${MAX_FILES}`;
+    addButton.hidden = selected.length >= MAX_FILES;
   }
 })();

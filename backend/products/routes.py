@@ -154,11 +154,6 @@ def legacy_register():
     return redirect(url_for("products.register"))
 
 
-@bp.get("/templates/product_result.html")
-def legacy_result():
-    return redirect("/")
-
-
 @bp.get("/templates/product_not_found.html")
 def legacy_not_found():
     return _not_found()

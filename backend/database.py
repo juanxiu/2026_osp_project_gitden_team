@@ -3,7 +3,6 @@
 예전 프로젝트(osp_tp)의 database.py와 같은 방식으로 Firebase Realtime Database를 쓴다.
 - 연결: firebase_admin + backend/authentication/serviceAccountKey.json
 - 상품: item/<상품 이름>   (상품 이름이 키라서 같은 이름은 다시 등록할 수 없다)
-- 회원: user/<ID>         (로그인 담당이 이어서 쓴다)
 
 키 파일이 없으면 같은 구조를 로컬 JSON 파일(backend/data/local_db.json)에 저장해서,
 키가 없는 팀원도 서버를 바로 실행할 수 있게 한다.
@@ -20,7 +19,6 @@ import threading
 import time
 
 ITEM = "item"
-USER = "user"
 DB_URL = "https://opensw-f8acb-default-rtdb.firebaseio.com/"
 
 # Firebase 키에 쓸 수 없는 글자
@@ -171,12 +169,6 @@ class DBhandler:
 
     def count_products(self):
         return len(self.get_items())
-
-    # ---------- 회원 ----------
-
-    def get_user(self, id_string):
-        """주어진 ID에 저장된 사용자 정보를 반환하며, 없으면 None을 반환한다."""
-        return self.store.get(USER, id_string) if is_valid_key(id_string) else None
 
 
 def to_product(name, item):

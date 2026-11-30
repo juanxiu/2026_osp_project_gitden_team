@@ -31,7 +31,7 @@ backend/
 templates/product/          # product_register · product_detail · product_result · product_not_found · market_header
 static/css/                 # product · product-register · product-header
 static/js/                  # product-detail · product-register · product-back · trade-location-map
-static/images/              # product_1~5 · product-register/ (등록 화면 아이콘·지도)
+static/images/              # product_1.jpeg · product-register/ (등록 화면 아이콘·지도)
 static/uploads/             # 올린 사진 (예전 프로젝트와 같은 위치, git 제외)
 ```
 
