@@ -1,0 +1,13 @@
+# Firebase 비밀 키: 절대 올리지 않아요
+authentication/
+
+# 가상환경 · 파이썬 캐시
+venv/
+.venv/
+__pycache__/
+
+# 사용자가 올린 사진 (각자 컴퓨터에만 저장돼요)
+static/uploads/
+
+# 리뷰 파트 로컬 테스트용 실행 파일
+run_review_local.py

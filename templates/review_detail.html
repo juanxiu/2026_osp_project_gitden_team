@@ -1,0 +1,125 @@
+{% extends "review_base.html" %}
+{% from "review_icons.html" import icon %}
+{% block title %}{{ review.title }}{% endblock %}
+
+{% block content %}
+      <nav class="breadcrumb" aria-label="현재 위치">
+        <a href="{{ links.product_list }}">홈</a>
+        {{ icon("right", "icon-sm") }}
+        {% if product %}
+        <a href="{{ product.detail_url }}">{{ product.name }}</a>
+        {{ icon("right", "icon-sm") }}
+        {% endif %}
+        <a href="{{ list_url }}">리뷰</a>
+        {{ icon("right", "icon-sm") }}
+        <span class="current">리뷰 상세</span>
+      </nav>
+
+      <a href="{{ list_url }}" class="back-link">{{ icon("arrowLeft") }}리뷰 목록으로</a>
+
+      <div class="detail-layout">
+        <!-- 사진 보기: ?photo=2 처럼 몇 번째 사진인지 주소로 정함 -->
+        <section class="viewer" aria-label="리뷰 사진">
+          {% if review.photos %}
+          <div class="photo-wrap">
+            <img class="main-photo" src="{{ review.photos[photo - 1] }}" alt="{{ review.user }}님이 올린 리뷰 사진 {{ photo }}">
+            {% if photo_count > 1 %}
+            <a href="?photo={{ photo - 1 if photo > 1 else photo_count }}" class="nav prev" aria-label="이전 사진">{{ icon("left") }}</a>
+            <a href="?photo={{ photo + 1 if photo < photo_count else 1 }}" class="nav next" aria-label="다음 사진">{{ icon("right") }}</a>
+            {% endif %}
+            <span class="page">{{ photo }} / {{ photo_count }}</span>
+          </div>
+          {% if photo_count > 1 %}
+          <div class="thumbs">
+            {% for src in review.photos %}
+            <a href="?photo={{ loop.index }}"><img{% if loop.index == photo %} class="selected"{% endif %} src="{{ src }}" alt="리뷰 사진 {{ loop.index }}"></a>
+            {% endfor %}
+          </div>
+          {% endif %}
+          {% else %}
+          <div class="no-photo">{{ icon("noimg", "icon", 1.6) }}사진이 없는 리뷰예요</div>
+          {% endif %}
+        </section>
+
+        <!-- 리뷰 정보 -->
+        <article class="detail-info">
+          <div class="profile">
+            <div class="profile">
+              <span class="avatar" style="--avatar: {{ review.avatar }}"></span>
+              <div>
+                <p class="name">{{ review.user }}</p>
+                <p class="date">{{ review.date }} 작성</p>
+              </div>
+            </div>
+            <span class="badge-verified">{{ icon("check", "icon-sm", 2) }}구매 인증</span>
+          </div>
+
+          <div class="detail-rating">
+            <span class="stars" style="--rating: {{ review.rating }}" aria-label="별점 {{ review.rating }}점"></span>
+            <b>{{ "%.1f"|format(review.rating) }}</b>
+            <span>{{ rating_word }}</span>
+          </div>
+
+          <h1>{{ review.title }}</h1>
+          <p class="text">{{ review.content }}</p>
+
+          {% if review.keywords %}
+          <div class="tags">{% for keyword in review.keywords %}<span class="tag">{{ keyword }}</span>{% endfor %}</div>
+          {% endif %}
+
+          <dl class="evaluation">
+            {% for name, label, _ in detail_options %}
+            <div><dt>{{ label }}</dt><dd>{{ review.detail[name] or "-" }}</dd></div>
+            {% endfor %}
+          </dl>
+
+          <div class="reactions">
+            <span>이 리뷰가 도움이 됐나요?</span>
+            <form action="{{ url_for('reviews.helpful', review_id=review.id) }}" method="post">
+              <input type="hidden" name="next" value="{{ request.full_path }}">
+              <button type="submit" class="helpful{% if review.helpful_active %} active{% endif %}">{{ icon("thumb", "icon-sm") }}도움돼요 {{ review.helpful }}</button>
+            </form>
+            <button type="button" class="report">신고</button>
+          </div>
+
+          {% if product %}
+          <div class="reviewed-product">
+            <img src="{{ product.image }}" alt="{{ product.name }}">
+            <div class="info">
+              <small>리뷰한 작품</small>
+              <p class="name">{{ product.name }}</p>
+              <p class="meta">{{ product.price }} · @{{ product.seller }}</p>
+            </div>
+            <a href="{{ product.detail_url }}" class="btn">작품 보기</a>
+          </div>
+          {% endif %}
+        </article>
+      </div>
+
+      {% if others %}
+      <!-- 이 작품의 다른 리뷰 (최신 3개) -->
+      <section class="other-reviews">
+        <div class="section-title">
+          <h2>이 작품의 다른 리뷰<span class="count">{{ other_count }}</span></h2>
+          <a href="{{ list_url }}" class="more-link">전체 리뷰 보기{{ icon("right", "icon-sm") }}</a>
+        </div>
+        <div class="other-grid">
+          {% for other in others %}
+          <a href="{{ other.url }}" class="other-card">
+            {% if other.photos %}
+            <img class="cover" src="{{ other.photos[0] }}" alt="리뷰 사진">
+            {% else %}
+            <div class="no-photo">{{ icon("noimg", "icon", 1.6) }}사진이 없는 리뷰예요</div>
+            {% endif %}
+            <div class="content">
+              <span class="stars" style="--rating: {{ other.rating }}" aria-label="별점 {{ other.rating }}점"></span>
+              <h3>{{ other.title }}</h3>
+              <p>{{ other.content|truncate(60, True, "…") }}</p>
+              <small>{{ other.user }} · {{ other.date }}</small>
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+{% endblock %}
