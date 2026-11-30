@@ -6,6 +6,8 @@
   <title>리뷰 작성 | 깃든마켓</title>
   <link rel="stylesheet" href="css/review.css">
   <script src="static/js/product-preview.js" defer></script>
+  <script src="static/js/account-store.js" defer></script>
+  <script src="static/js/account-nav.js" defer></script>
 </head>
 <body class="review-page" data-product-page="review-write">
   <!-- ===== 공통 헤더 ===== -->
@@ -23,7 +25,7 @@
           <a href="#"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>내 정보</a>
           <a href="#"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>장바구니</a>
           <span class="divider"></span>
-          <a href="templates/login.html">로그인</a>
+          <a href="templates/login.html" data-account-nav>로그인</a>
         </nav>
       </div>
       <div class="header-bottom">
@@ -191,10 +193,6 @@
 
         <!-- 오른쪽 안내 -->
         <aside class="guide">
-          <div class="mission-box">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>
-            <div><small>리뷰 미션</small><strong>리뷰를 등록하면 룰렛 뽑기권 1장을 드려요</strong></div>
-          </div>
           <div class="guide-box">
             <h2><svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>리뷰 작성 안내</h2>
             <ul>
@@ -216,13 +214,12 @@
       </div>
   </main>
 
-  <!-- 리뷰 등록 완료 모달 (리뷰 미션 완료 → 뽑기권 지급) -->
+  <!-- 리뷰 등록 완료 모달 -->
   <div class="modal" id="review-done" role="dialog" aria-modal="true" aria-labelledby="done-title">
     <div class="modal-box center">
       <a href="#" class="modal-close" aria-label="닫기"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></a>
       <h2 id="done-title">리뷰가 등록되었어요!</h2>
-      <p>리뷰 미션을 완료해서 룰렛 뽑기권 1장을<br>받았어요. 지금 바로 룰렛을 돌려 보세요.</p>
-      <div class="ticket"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg><div><small>LUCKY TICKET</small><strong>룰렛 뽑기권 × 1</strong></div></div>
+      <p>가입할 때 받은 뽑기권으로 룰렛을 돌릴 수 있어요.</p>
       <div class="modal-actions">
         <a href="review_list.html" class="pill" data-product-link>리뷰 목록 보기</a>
         <a href="templates/roulette.html" class="pill pill-dark">룰렛 돌리러 가기</a>

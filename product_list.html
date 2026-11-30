@@ -6,6 +6,8 @@
     <title>상품 목록 | 깃든마켓</title>
     <link rel="stylesheet" href="static/css/market-header.css" />
     <link rel="stylesheet" href="static/css/product-list.css" />
+    <script src="static/js/account-store.js" defer></script>
+    <script src="static/js/account-nav.js" defer></script>
   </head>
   <body class="catalog-page">
     <header class="market-header catalog-container">
@@ -24,7 +26,7 @@
           <span class="market-shortcut"><img src="assets/user.svg" alt="" />내 정보</span>
           <span class="market-shortcut"><img src="assets/cart.svg" alt="" />장바구니</span>
           <a href="templates/character.html">내 방</a>
-          <a class="market-sign-in" href="templates/login.html">로그인</a>
+          <a class="market-sign-in" href="templates/login.html" data-account-nav>로그인</a>
         </nav>
       </div>
       <nav class="catalog-nav" aria-label="작품 탐색">

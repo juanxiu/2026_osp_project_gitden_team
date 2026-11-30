@@ -103,6 +103,11 @@ button, input {
 }
 
 .header-logout {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
   text-decoration: underline;
 }
 
@@ -186,28 +191,44 @@ button, input {
   font-weight: 700;
 }
 
-.roulette-button {
-  display: block;
+.roulette-button,
+.roulette-login {
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
   width: 194px;
-  height: 30px;
+  min-height: 42px;
   margin: 0 auto;
   border: 1px solid #888888;
   border-radius: 4px;
   background-color: #ffffff;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
   color: #222222;
   cursor: pointer;
 }
 
-.roulette-button:hover {
+.roulette-button:enabled:hover,
+.roulette-login:hover {
   border-color: #b87959;
   background-color: #fffaf2;
 }
 
+.roulette-button:disabled {
+  border-color: #c9c9c9;
+  background: #f3f3f3;
+  color: #686868;
+  cursor: default;
+}
+
+.roulette-page [hidden] {
+  display: none;
+}
+
 .roulette-hint {
   margin: 12px 0 0 0;
-  font-size: 10px;
+  font-size: 13px;
   color: #666666;
 }
 
