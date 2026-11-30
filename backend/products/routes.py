@@ -15,6 +15,7 @@ import os
 
 from flask import Blueprint, current_app, jsonify, redirect, render_template, request, url_for
 
+from .seed_products import LEGACY_IDS
 from .product_form import MAX_IMAGES, STATUSES, remove_pictures, save_pictures, validate_product
 
 bp = Blueprint("products", __name__)
@@ -24,19 +25,19 @@ PER_PAGE = 6
 # 상품 등록 화면에 들어 있던 카카오맵 JavaScript 키 (카카오 콘솔의 도메인 제한으로 보호된다)
 DEFAULT_KAKAO_JS_KEY = "30d79ba72d8ca7ec127139ddf55b5b2d"
 
-# 목록 화면의 주제별 모음. 상품 id 순서대로 보여 준다.
+# 목록 화면의 주제별 모음. 상품 이름 순서대로 보여 준다.
 COLLECTIONS = [
     {
         "id": "desk",
         "title": "책상 위 작은 물건",
         "text": "책을 펼치고, 엽서를 쓰고, 꽃 한 송이를 꽂는 자리.",
-        "products": ["vase", "bookmark", "postcard"],
+        "products": ["백유 미니 화병", "책장 그림 책갈피", "식물 드로잉 엽서"],
     },
     {
         "id": "bag",
         "title": "가방에 넣고 다니는 것들",
         "text": "매일 챙기는 물건에 손으로 만든 디테일을 더해요.",
-        "products": ["linen", "sunflower", "beads"],
+        "products": ["린넨 스트링 파우치", "뜨개 해바라기 키링", "청록 비즈 팔찌"],
     },
 ]
 
@@ -57,7 +58,12 @@ def won(value):
 
 @bp.app_template_filter("image_url")
 def image_url(path):
-    return url_for("static", filename=path or "product/images/product-register/add-photo.svg")
+    """img_path("static/uploads/a.jpg")를 브라우저 주소로 바꾼다."""
+    if not path:
+        return url_for("static", filename="product/images/product-register/add-photo.svg")
+    if path.startswith(("http://", "https://", "/")):
+        return path
+    return url_for("static", filename=path.removeprefix("static/"))
 
 
 @bp.app_context_processor
@@ -113,19 +119,31 @@ def create():
         values = dict(product, product_name=product["name"], price=request.form.get("price", ""))
         return _form_page(values, errors, 400)
 
+    name = product["name"]
+    values = dict(product, product_name=name, price=request.form.get("price", ""))
+    if not db().item_duplicate_check(name):
+        errors = {"product_name": "이미 등록된 상품명이에요. 다른 제목을 입력해 주세요.",
+                  "picture": "사진을 다시 선택해 주세요."}
+        return _form_page(values, errors, 409)
+
     static_folder = current_app.static_folder
     images = save_pictures(pictures, static_folder)
     product["images"] = images
     try:
-        product_id = db().insert_product(product)
+        inserted = db().insert_item(name, product)
     except Exception:
         remove_pictures(images, static_folder)
-        current_app.logger.exception("상품 저장 실패")
+        current_app.logger.exception("Firebase 상품 저장 실패")
         errors = {"form": "상품을 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."}
-        return _form_page(dict(product, product_name=product["name"]), errors, 500)
+        return _form_page(values, errors, 500)
+    if not inserted:  # 검사와 저장 사이에 같은 이름이 먼저 등록된 경우
+        remove_pictures(images, static_folder)
+        errors = {"product_name": "이미 등록된 상품명이에요. 다른 제목을 입력해 주세요.",
+                  "picture": "사진을 다시 선택해 주세요."}
+        return _form_page(values, errors, 409)
 
     # 새로고침해도 다시 등록되지 않도록 결과 화면으로 보낸다. (Post/Redirect/Get)
-    return redirect(url_for("products.result", product_id=product_id), 303)
+    return redirect(url_for("products.result", product_id=name), 303)
 
 
 @bp.app_errorhandler(413)
@@ -158,14 +176,14 @@ def api_detail(product_id):
     product = db().get_product(product_id)
     if not product:
         return jsonify({"error": "not_found"}), 404
-    image = product["images"][0] if product["images"] else ""
+    image = image_url(product["images"][0]) if product["images"] else ""
     return jsonify({
         "id": product["id"],
         "name": product.get("name", ""),
         "seller": product.get("seller_id", ""),
         "price": won(product.get("price") or 0),
         "category": product.get("category", ""),
-        "image": url_for("static", filename=image) if image else "",
+        "image": image,
         "description": product.get("description", ""),
         "commission": product["commission"],
         "reviewCount": int(product.get("review_count") or 0),
@@ -182,7 +200,9 @@ def legacy_list():
 
 @bp.get("/templates/product_detail.html")
 def legacy_detail():
-    return redirect(url_for("products.detail", product_id=request.args.get("product") or "flower-keyring"))
+    # 리뷰 화면은 예전 영문 id(linen 등)로 연결되므로 상품 이름으로 바꿔 준다.
+    product = request.args.get("product") or "flower-keyring"
+    return redirect(url_for("products.detail", product_id=LEGACY_IDS.get(product, product)))
 
 
 @bp.get("/templates/product_register.html")

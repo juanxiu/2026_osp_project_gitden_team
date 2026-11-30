@@ -9,7 +9,9 @@ pip install -r requirements.txt
 python backend/app.py    # 저장소 맨 위 폴더에서 실행, http://localhost:5000
 ```
 
-- `backend/authentication/firebase_auth.json`이 있으면 Firebase Realtime Database(`opensw-f8acb`)에 저장합니다. `backend/authentication/firebase_auth.example.json`을 복사한 뒤 Firebase 콘솔 > 프로젝트 설정 > 내 앱(웹)의 값을 넣으세요. 이 파일은 git에 올라가지 않습니다.
+- `backend/authentication/serviceAccountKey.json`(서비스 계정 키)이 있으면 Firebase Realtime Database(`opensw-f8acb`)에 저장합니다. 예전 프로젝트의 키 파일을 그대로 복사해 넣으세요. 이 파일은 git에 올라가지 않습니다.
+- 상품은 예전과 같이 `item/<상품 이름>`에 저장합니다. (`seller`, `price`, `addr`, `status`, `email`, `img_path` + 이번에 추가한 `addr_detail`, `lat`, `lng`, `description`, `commission`, `img_paths`)
+- 올린 사진은 예전과 같이 `static/uploads/`에 저장합니다. (git 제외)
 - 키 파일이 없으면 `backend/data/local_db.json`에 저장하고, 처음 실행할 때 예시 작품 7개를 넣어 둡니다.
 - Firebase에 예시 작품을 넣으려면 `python backend/products/seed_products.py`를 한 번 실행합니다.
 - 테스트: `python -m pytest backend -q`
@@ -20,7 +22,7 @@ python backend/app.py    # 저장소 맨 위 폴더에서 실행, http://localho
 backend/
 ├── app.py                  # Flask 앱 생성, Blueprint 등록, 팀원 정적 화면 연결
 ├── database.py             # DBhandler (Firebase Realtime DB / 로컬 JSON)
-├── authentication/         # Firebase 설정 (firebase_auth.json은 git에 올리지 않음)
+├── authentication/         # serviceAccountKey.json을 넣는 곳 (git에 올리지 않음)
 ├── products/               # 상품 파트 Blueprint
 │   ├── routes.py           #   주소와 화면 연결
 │   ├── product_form.py     #   등록 폼 검사, 사진 저장
@@ -30,7 +32,8 @@ templates/product/          # product_list · product_register · product_detail
 static/product/
 ├── css/                    # product · product-list · product-register · market-header
 ├── js/                     # product-detail · product-register · trade-location-map
-└── images/                 # product_1~5 · product-list/ · product-register/ · uploads/(올린 사진, git 제외)
+└── images/                 # product_1~5 · product-list/ · product-register/
+static/uploads/             # 올린 사진 (예전 프로젝트와 같은 위치, git 제외)
 ```
 
 ### 상품 파트 주소

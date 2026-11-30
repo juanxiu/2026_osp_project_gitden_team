@@ -1,9 +1,10 @@
-# Firebase 키는 올리지 않는다. (example 파일을 복사해서 firebase_auth.json으로 만든다)
-backend/authentication/firebase_auth.json
+# Firebase 키는 절대 올리지 않는다.
+backend/authentication/serviceAccountKey.json
+backend/authentication/*.json
 
 # 로컬 실행용 데이터와 업로드한 사진
 backend/data/
-static/product/images/uploads/
+static/uploads/
 
 __pycache__/
 *.pyc

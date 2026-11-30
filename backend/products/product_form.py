@@ -34,6 +34,9 @@ def validate_product(form, files):
         errors["product_name"] = "제목을 입력해 주세요."
     elif len(name) > 40:
         errors["product_name"] = "제목은 40자 이내로 적어 주세요."
+    elif set(name) & set(".#$[]/"):
+        # 상품 이름이 Firebase 키(item/<상품 이름>)가 되므로 키에 못 쓰는 글자는 받지 않는다.
+        errors["product_name"] = "제목에는 . # $ [ ] / 를 쓸 수 없어요."
 
     price = None
     price_text = get("price").replace(",", "")
@@ -138,8 +141,11 @@ def _looks_like_image(head):
     )
 
 
-def save_pictures(pictures, static_folder, upload_dir="product/images/uploads"):
-    """사진을 static/product/images/uploads에 새 이름으로 저장하고, static 기준 경로 목록을 돌려준다."""
+def save_pictures(pictures, static_folder, upload_dir="uploads"):
+    """사진을 static/uploads에 새 이름으로 저장하고 "static/uploads/파일명" 목록을 돌려준다.
+
+    예전 프로젝트와 같은 폴더·같은 경로 형식(img_path)을 쓴다.
+    """
     target = os.path.join(static_folder, upload_dir)
     os.makedirs(target, exist_ok=True)
     saved = []
@@ -147,13 +153,13 @@ def save_pictures(pictures, static_folder, upload_dir="product/images/uploads"):
         extension = _extension(picture.filename)
         filename = f"{uuid.uuid4().hex}.{'jpg' if extension == 'jpeg' else extension}"
         picture.save(os.path.join(target, filename))
-        saved.append(f"{upload_dir}/{filename}")
+        saved.append(f"static/{upload_dir}/{filename}")
     return saved
 
 
 def remove_pictures(paths, static_folder):
     for path in paths:
         try:
-            os.remove(os.path.join(static_folder, path))
+            os.remove(os.path.join(static_folder, path.removeprefix("static/")))
         except OSError:
             pass

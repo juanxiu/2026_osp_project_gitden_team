@@ -3,7 +3,7 @@
     pip install -r requirements.txt
     python backend/app.py      # 저장소 맨 위 폴더에서 실행, http://localhost:5000
 
-backend/authentication/firebase_auth.json이 있으면 Firebase Realtime Database를,
+backend/authentication/serviceAccountKey.json이 있으면 Firebase Realtime Database를,
 없으면 backend/data/local_db.json을 저장소로 쓴다.
 
 기능별 코드는 Blueprint 패키지로 나눈다. (상품: backend/products/)
@@ -35,14 +35,14 @@ def create_app(test_config=None):
     )
     app.config.update(
         MAX_CONTENT_LENGTH=(MAX_IMAGES * 5 + 2) * 1024 * 1024,
-        FIREBASE_CONFIG=os.path.join(BACKEND, "authentication", "firebase_auth.json"),
+        FIREBASE_KEY=os.path.join(BACKEND, "authentication", "serviceAccountKey.json"),
         LOCAL_DB=os.path.join(BACKEND, "data", "local_db.json"),
         SEED_LOCAL_DB=True,
     )
     if test_config:
         app.config.update(test_config)
 
-    db = app.config.get("DB") or DBhandler.from_config(app.config["FIREBASE_CONFIG"], app.config["LOCAL_DB"])
+    db = app.config.get("DB") or DBhandler.from_config(app.config["FIREBASE_KEY"], app.config["LOCAL_DB"])
     app.config["DB"] = db
     if db.backend == "local" and app.config["SEED_LOCAL_DB"] and db.count_products() == 0:
         from products.seed_products import seed

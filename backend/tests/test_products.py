@@ -3,6 +3,7 @@
 import io
 import os
 import sys
+from urllib.parse import quote, unquote
 
 import pytest
 
@@ -20,7 +21,7 @@ def app(tmp_path):
     static = tmp_path / "static"
     application = create_app({
         "TESTING": True,
-        "FIREBASE_CONFIG": str(tmp_path / "none.json"),
+        "FIREBASE_KEY": str(tmp_path / "none.json"),
         "LOCAL_DB": str(tmp_path / "db.json"),
     })
     application.static_folder = str(static)
@@ -54,13 +55,18 @@ def post(client, **overrides):
     return client.post("/products", data=valid_form(**overrides), content_type="multipart/form-data")
 
 
+def created_name(response):
+    """등록 후 이동한 주소(/products/<상품 이름>/result)에서 상품 이름을 꺼낸다."""
+    return unquote(response.headers["Location"].split("/")[2])
+
+
 # ---------- 목록 ----------
 
 def test_list_shows_seeded_products(client):
     page = client.get("/").get_data(as_text=True)
     assert "린넨 스트링 파우치" in page
     assert "16,000원" in page
-    assert "/products/linen" in page
+    assert f"/products/{quote('린넨 스트링 파우치')}" in page
     assert "책상 위 작은 물건" in page
 
 
@@ -94,7 +100,13 @@ def test_create_product_saves_everything(client, app):
     response = post(client)
     assert response.status_code == 303
     result_url = response.headers["Location"]
-    product_id = result_url.split("/")[2]
+    product_id = created_name(response)
+    assert product_id == "코바늘 컵받침"
+
+    # 예전 database.py와 같은 칸 이름으로 저장된다.
+    raw = app.config["DB"].store.get("item", "코바늘 컵받침")
+    assert raw["seller"] == "ewha_maker" and raw["addr"] == "이화여자대학교 아산공학관"
+    assert raw["img_path"].startswith("static/uploads/") and raw["img_path"] == raw["img_paths"][0]
 
     product = app.config["DB"].get_product(product_id)
     assert product["name"] == "코바늘 컵받침"
@@ -104,7 +116,7 @@ def test_create_product_saves_everything(client, app):
     assert product["address_detail"] == "1층 로비"
     assert len(product["images"]) == 2
     for image in product["images"]:
-        assert os.path.exists(os.path.join(app.static_folder, image))
+        assert os.path.exists(os.path.join(app.static_folder, image.removeprefix("static/")))
 
     result = client.get(result_url).get_data(as_text=True)
     assert "코바늘 컵받침" in result and "7,000원" in result and "지도 핀 저장됨" in result
@@ -112,18 +124,19 @@ def test_create_product_saves_everything(client, app):
     detail = client.get(f"/products/{product_id}").get_data(as_text=True)
     assert "data-detail-map" in detail
     assert "커미션 신청하기" in detail
-    assert f"/commission_request.html?product={product_id}" in detail
+    assert f"/commission_request.html?product={quote(product_id)}" in detail
+    assert "/static/uploads/" in detail
     assert "1 / 2" in detail
 
 
 def test_product_without_pin_or_commission(client, app):
     response = post(client, lat="", lng="", commission="0", address_detail="")
-    product_id = response.headers["Location"].split("/")[2]
+    product_id = created_name(response)
     detail = client.get(f"/products/{product_id}").get_data(as_text=True)
     assert "data-detail-map" not in detail
     assert "지도에서 위치를 고르지 않았어요" in detail
     assert "커미션 신청하기" not in detail
-    assert "lat" not in app.config["DB"].store.get("products", product_id)
+    assert "lat" not in app.config["DB"].store.get("item", product_id)
 
 
 @pytest.mark.parametrize("field, value, message", [
@@ -171,8 +184,33 @@ def test_request_too_large_shows_form(client):
 
 def test_detail_location_needs_pin(client, app):
     response = post(client, lat="", lng="", address_detail="2층 창가")
-    product_id = response.headers["Location"].split("/")[2]
-    assert "address_detail" not in app.config["DB"].store.get("products", product_id)
+    product_id = created_name(response)
+    assert "addr_detail" not in app.config["DB"].store.get("item", product_id)
+
+
+def test_duplicate_name_is_rejected(client, app):
+    assert post(client).status_code == 303
+    before = app.config["DB"].count_products()
+    response = post(client)
+    assert response.status_code == 409
+    assert "이미 등록된 상품명이에요" in response.get_data(as_text=True)
+    assert app.config["DB"].count_products() == before
+
+
+def test_name_with_firebase_forbidden_chars(client):
+    response = post(client, product_name="머그컵 v1.0")
+    assert response.status_code == 400
+    assert "쓸 수 없어요" in response.get_data(as_text=True)
+
+
+def test_old_item_without_new_fields_still_shows(client, app):
+    # 예전 프로젝트에서 넣은 상품(새 칸이 없음)도 목록과 상세에 나온다.
+    app.config["DB"].store.set({"seller": "old_seller", "price": 12000, "addr": "학관",
+                                "status": "새 상품", "email": "a@b.c",
+                                "img_path": "static/uploads/old.jpg"}, "item", "예전 상품")
+    assert "예전 상품" in client.get("/?q=old_seller").get_data(as_text=True)
+    detail = client.get(f"/products/{quote('예전 상품')}").get_data(as_text=True)
+    assert "12,000원" in detail and "학관" in detail and "/static/uploads/old.jpg" in detail
 
 
 def test_register_page_has_inline_errors(client):
@@ -183,20 +221,20 @@ def test_register_page_has_inline_errors(client):
 
 
 def test_user_text_is_escaped(client):
-    response = post(client, product_name="<script>alert(1)</script>")
+    response = post(client, product_name="<img src=x onerror=alert(1)>")
     page = client.get(response.headers["Location"]).get_data(as_text=True)
-    assert "<script>alert(1)</script>" not in page
-    assert "&lt;script&gt;" in page
+    assert "<img src=x onerror=alert(1)>" not in page
+    assert "&lt;img src=x onerror=alert(1)&gt;" in page
 
 
 # ---------- 상세 · 404 · API · 예전 주소 ----------
 
 def test_detail_and_related(client):
-    page = client.get("/products/flower-keyring").get_data(as_text=True)
+    page = client.get(f"/products/{quote('뜨개 꽃 키링')}").get_data(as_text=True)
     assert "뜨개 꽃 키링" in page and "8,000원" in page
     assert "리뷰 6" in page
-    assert "/products/sunflower" in page  # 같은 카테고리(키링)가 관련 상품에 먼저 나온다.
-    assert page.index("/products/sunflower") < page.index("같이 보면 좋은 상품") + 2000
+    related = page[page.index("같이 보면 좋은 상품"):]
+    assert related.index(quote("뜨개 해바라기 키링")) < related.index(quote("린넨 스트링 파우치"))  # 같은 카테고리 먼저
 
 
 def test_missing_product_is_404(client):
@@ -208,7 +246,7 @@ def test_missing_product_is_404(client):
 
 
 def test_api_matches_preview_format(client):
-    data = client.get("/api/products/linen").get_json()
+    data = client.get(f"/api/products/{quote('린넨 스트링 파우치')}").get_json()
     assert data["name"] == "린넨 스트링 파우치"
     assert data["price"] == "16,000원"
     assert data["seller"] == "linen_sori"
@@ -217,30 +255,24 @@ def test_api_matches_preview_format(client):
 
 def test_legacy_links_still_work(client):
     assert client.get("/product_list.html").headers["Location"] == "/"
+    # 리뷰 화면의 예전 영문 id는 상품 이름 주소로 바꿔 준다.
     location = client.get("/templates/product_detail.html?product=vase").headers["Location"]
-    assert location == "/products/vase"
+    assert unquote(location) == "/products/백유 미니 화병"
     assert client.get("/templates/product_register.html").headers["Location"] == "/products/new"
     assert client.get("/templates/login.html").status_code == 200
     assert client.get("/review_list.html").status_code == 200
     assert client.get("/assets/heart.svg").status_code == 200
     # 서버 코드와 데이터는 밖으로 내보내지 않는다.
-    for url in ["/app.py", "/database.py", "/data/local_db.json", "/authentication/firebase_auth.example.json",
+    for url in ["/app.py", "/database.py", "/data/local_db.json", "/backend/authentication/serviceAccountKey.json",
+                "/static/../backend/authentication/serviceAccountKey.json",
                 "/templates/product/product_list.html", "/backend/app.py", "/static/../backend/app.py", "/.git/config"]:
         assert client.get(url).status_code == 404, url
 
 
 # ---------- Firebase 저장소 ----------
 
-class FakeResponse:
-    def __init__(self, value):
-        self._value = value
-
-    def val(self):
-        return self._value
-
-
 class FakeRef:
-    """pyrebase database()처럼 child().get()/set()/push()를 흉내 낸다."""
+    """firebase_admin.db.reference()처럼 child()/get()/set()을 흉내 낸다."""
 
     def __init__(self, tree, path=()):
         self.tree, self.path = tree, path
@@ -248,48 +280,40 @@ class FakeRef:
     def child(self, key):
         return FakeRef(self.tree, self.path + (key,))
 
-    def _node(self, create=False):
+    def get(self):
         node = self.tree
         for key in self.path:
-            if key not in node:
-                if not create:
-                    return None
-                node[key] = {}
+            if not isinstance(node, dict) or key not in node:
+                return None
             node = node[key]
         return node
 
-    def get(self):
-        from collections import OrderedDict
-        node = self._node()
-        return FakeResponse(OrderedDict(node) if isinstance(node, dict) else node)
-
     def set(self, value):
-        FakeRef(self.tree, self.path[:-1])._node(create=True)[self.path[-1]] = value
-
-    def push(self, value):
-        key = f"-Nfake{len(self._node(create=True)):04d}"
-        self._node()[key] = value
-        return {"name": key}
+        node = self.tree
+        for key in self.path[:-1]:
+            node = node.setdefault(key, {})
+        node[self.path[-1]] = value
 
 
-def test_firebase_store_uses_pyrebase_api():
+def test_firebase_store_uses_item_structure():
     store = FirebaseStore.__new__(FirebaseStore)
-    store.db = FakeRef({})
+    store.root = FakeRef({})
     db = DBhandler(store)
     assert db.backend == "firebase"
 
-    product_id = db.insert_product({"name": "테스트", "price": 1000, "lat": None, "images": ["a.png"]})
-    assert product_id.startswith("-Nfake")
-    assert "lat" not in store.db.tree["products"][product_id]  # None은 저장하지 않는다.
-    assert db.get_product(product_id)["name"] == "테스트"
-    assert db.get_products()[0]["id"] == product_id
-    assert db.get_product("../x") is None
+    assert db.insert_item("테스트", {"seller_id": "me", "price": 1000, "lat": None, "images": ["static/uploads/a.png"]})
+    saved = store.root.tree["item"]["테스트"]
+    assert saved["seller"] == "me" and saved["img_path"] == "static/uploads/a.png"
+    assert "lat" not in saved  # 빈 값은 저장하지 않는다.
+    assert db.insert_item("테스트", {"seller_id": "other"}) is False  # 같은 이름은 다시 못 넣는다.
+    assert db.get_product("테스트")["seller_id"] == "me"
+    assert db.get_products()[0]["id"] == "테스트"
+    assert db.get_product("a/b") is None
 
 
 def test_local_store_roundtrip(tmp_path):
     db = DBhandler(LocalStore(str(tmp_path / "x" / "db.json")))
-    first = db.insert_product({"name": "A", "created_at": 1})
-    second = db.insert_product({"name": "B", "created_at": 2})
-    assert [p["id"] for p in db.get_products()] == [second, first]
-    db.insert_product({"name": "C"}, product_id="fixed")
-    assert db.get_product("fixed")["name"] == "C"
+    db.insert_item("A", {"created_at": 1})
+    db.insert_item("B", {"created_at": 2})
+    db.store.set({"seller": "old"}, "item", "C")  # 등록 시각이 없는 예전 상품
+    assert [p["id"] for p in db.get_products()] == ["B", "A", "C"]
