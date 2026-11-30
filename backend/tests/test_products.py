@@ -102,7 +102,8 @@ def test_create_product_saves_everything(client, app):
         assert os.path.exists(os.path.join(app.static_folder, image.removeprefix("static/")))
 
     result = client.get(result_url).get_data(as_text=True)
-    assert "코바늘 컵받침" in result and "7,000원" in result and "지도 핀 저장됨" in result
+    assert "코바늘 컵받침" in result and "7,000원" in result and "지도 핀 저장됨" not in result
+    assert result.count("data-gallery-thumb") == 2  # 등록 결과에서도 사진을 눌러 바꿀 수 있다.
 
     detail = client.get(f"/products/{product_id}").get_data(as_text=True)
     assert "data-detail-map" in detail

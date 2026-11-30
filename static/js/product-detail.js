@@ -1,5 +1,5 @@
 /* ==========================================================
-  깃든마켓 · 상품 상세
+  깃든마켓 · 상품 상세 · 등록 결과
   - 왼쪽 작은 사진을 누르면 큰 사진과 "n / 전체" 표시를 바꾼다.
   - 주소 끝이 #reviews이면 리뷰 탭을 연다.
   - 판매자가 등록할 때 고른 좌표(lat, lng)에 카카오맵 핀을 다시 찍는다.
@@ -25,10 +25,9 @@
   });
 
   /* ---------- #reviews로 들어오면 리뷰 탭 열기 ---------- */
+  const reviewTab = document.querySelector("#tab-review"); // 등록 결과 화면에는 탭이 없다.
   const showReviewTab = () => {
-    if (window.location.hash === "#reviews") {
-      document.querySelector("#tab-review").checked = true;
-    }
+    if (reviewTab && window.location.hash === "#reviews") reviewTab.checked = true;
   };
   showReviewTab();
   window.addEventListener("hashchange", showReviewTab);
