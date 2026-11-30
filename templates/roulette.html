@@ -5,9 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>오늘의 룰렛 | 깃든마켓</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-    <link rel="stylesheet" href="../static/roulette.css">
+    <link rel="stylesheet" href="../static/roulette.css?v=character-room">
     <link rel="stylesheet" href="../static/css/preview-dialog.css">
-    <script src="../static/js/roulette-preview.js" defer></script>
+    <script src="../static/js/room-store.js" defer></script>
+    <script src="../static/js/roulette-preview.js?v=character-room" defer></script>
 </head>
 <body>
     <!-- 공통 헤더 (로그인 후) -->
@@ -45,6 +46,7 @@
                 <a href="#">주제별 모음</a>
                 <a href="#">아티클</a>
                 <a class="header-menu__roulette" href="roulette.html">오늘의 룰렛</a>
+                <a href="character.html">내 방</a>
             </div>
         </nav>
     </header>
@@ -87,8 +89,15 @@
                 <img src="../static/images/roulette-results/tulip-sparkles.svg" alt="" style="--x: 22.94%; --y: 22.94%">
             </div>
         </div>
+        <div class="roulette-result-art" data-result-art="cushion" aria-hidden="true" hidden>
+            <img class="roulette-room-item" src="../static/images/character-room/cushion.svg" alt="">
+        </div>
+        <div class="roulette-result-art" data-result-art="window" aria-hidden="true" hidden>
+            <img class="roulette-room-item" src="../static/images/character-room/window.svg" alt="">
+        </div>
         <p id="roulette-result-message"></p>
         <form class="preview-dialog-actions" method="dialog">
+            <a id="roulette-room-link" class="preview-dialog-button" href="character.html" hidden>내 방에서 꾸미기</a>
             <button class="preview-dialog-button preview-dialog-primary" autofocus>확인</button>
         </form>
     </dialog>

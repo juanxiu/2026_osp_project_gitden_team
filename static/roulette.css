@@ -245,3 +245,14 @@ button, input {
   top: var(--y);
   left: var(--x);
 }
+
+.roulette-room-item {
+  width: 72%;
+  height: 72%;
+  object-fit: contain;
+  margin: 14%;
+}
+
+#roulette-room-link[hidden] {
+  display: none;
+}
