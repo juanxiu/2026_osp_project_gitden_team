@@ -3,15 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>상품 상세 | 깃든 마켓</title>
-    <link rel="stylesheet" href="../static/css/product.css" />
-    <script src="../static/js/product-preview.js" defer></script>
+    <title>{{ product.name }} | 깃든 마켓</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/product.css') }}" />
+    <script src="{{ url_for('static', filename='js/product-detail.js') }}" defer></script>
   </head>
   <body data-product-page="detail">
     <main>
       <div class="pg">
         <div class="pg-back">
-          <a href="../product_list.html">
+          <a href="{{ url_for('product_list') }}">
             <svg
               width="20"
               height="18"
@@ -30,50 +30,31 @@
         </div>
 
         <div class="pg-crumb" role="navigation" aria-label="경로">
-          <a href="../product_list.html">홈</a><span>›</span><a href="../product_list.html">작품</a><span>›</span
-          ><span data-product-field="category">키링</span>
+          <a href="{{ url_for('product_list') }}">홈</a><span>›</span><a href="{{ url_for('product_list') }}#all-products">작품</a><span>›</span
+          ><a href="{{ url_for('product_list', q=product.category) }}">{{ product.category or '기타' }}</a>
         </div>
 
         <!-- ===== 상단: 왼쪽 큰 사진 / 오른쪽 구매 정보 ===== -->
+        {% set images = product.images or [''] %}
         <div class="pg-product">
-          <div class="pg-gallery">
+          <div class="pg-gallery" data-gallery>
             <div class="pg-thumbcol" aria-label="사진 목록 (최대 5장)">
-              <div class="pg-thumb is-active">
-                <img
-                  src="../static/images/product_1.jpeg"
-                  alt="뜨개 꽃 키링 사진 1"
-                  data-product-image="thumbnail"
-                />
-              </div>
-              <div class="pg-thumb">
-                <img
-                  src="../static/images/product_1.jpeg"
-                  alt="뜨개 꽃 키링 사진 2"
-                />
-              </div>
-              <div class="pg-thumb">
-                <img
-                  src="../static/images/product_1.jpeg"
-                  alt="뜨개 꽃 키링 사진 3"
-                />
-              </div>
-              <div class="pg-thumb">
-                <img
-                  src="../static/images/product_1.jpeg"
-                  alt="뜨개 꽃 키링 사진 4"
-                />
-              </div>
-              <div class="pg-thumb">
-                <img
-                  src="../static/images/product_1.jpeg"
-                  alt="뜨개 꽃 키링 사진 5"
-                />
-              </div>
+              {% for image in images %}
+              <button
+                type="button"
+                class="pg-thumb{% if loop.first %} is-active{% endif %}"
+                data-gallery-thumb="{{ image | image_url }}"
+                aria-label="사진 {{ loop.index }} 보기"
+                {% if loop.first %}aria-current="true"{% endif %}
+              >
+                <img src="{{ image | image_url }}" alt="" />
+              </button>
+              {% endfor %}
             </div>
 
             <div class="pg-main">
-              <img src="../static/images/product_1.jpeg" alt="뜨개 꽃 키링" data-product-image />
-              <span class="pg-count">1 / 5</span>
+              <img src="{{ images[0] | image_url }}" alt="{{ product.name }}" data-gallery-main />
+              <span class="pg-count" data-gallery-count>1 / {{ images | length }}</span>
               <a
                 class="pg-heart"
                 href="#login-modal"
@@ -89,8 +70,8 @@
           </div>
 
           <div class="pg-info">
-            <a class="pg-seller" href="#">
-              <i></i><span data-product-field="seller">ewha_creator02</span>
+            <a class="pg-seller" href="{{ url_for('product_list', q=product.seller_id) }}">
+              <i></i><span>{{ product.seller_id }}</span>
               <svg
                 width="6"
                 height="11"
@@ -104,13 +85,13 @@
                 <path d="M1 1l4.5 4.5L1 10" />
               </svg>
             </a>
-            <h1 class="pg-name" data-product-field="name">뜨개 꽃 키링</h1>
-            <p class="pg-price" data-product-field="price">8,000원</p>
+            <h1 class="pg-name">{{ product.name }}</h1>
+            <p class="pg-price">{{ product.price | won }}</p>
 
             <dl class="pg-rows">
               <div>
                 <dt>상품 상태</dt>
-                <dd>새 상품</dd>
+                <dd>{{ product.status or '새 상품' }}</dd>
               </div>
               <div>
                 <dt>거래 희망 장소</dt>
@@ -129,19 +110,24 @@
                       d="M8 21C2.5 14.5 1 11.5 1 8.5a7 7 0 0 1 14 0c0 3-1.5 6-7 12.5z"
                     />
                   </svg>
-                  이화여대 ECC (서울 서대문구 이화여대길 52)
+                  {{ product.address }}{% if product.address_detail %} · {{ product.address_detail }}{% endif %}
                 </dd>
               </div>
               <div>
                 <dt>커미션</dt>
-                <dd><span class="pg-chip">커미션 가능</span></dd>
+                <dd>
+                  {% if product.commission %}<span class="pg-chip">커미션 가능</span>
+                  {% else %}<span class="pg-chip pg-chip--off">커미션 받지 않음</span>{% endif %}
+                </dd>
               </div>
             </dl>
 
+            {% if product.commission %}
             <div class="pg-commission">
               <strong>주문 제작(커미션)도 가능해요</strong>
               <span>이 상품을 바탕으로 원하는 디자인을 요청해 보세요.</span>
             </div>
+            {% endif %}
 
             <div class="pg-buy">
               <a
@@ -155,9 +141,11 @@
                   />
                 </svg>
               </a>
-              <a class="pg-btn pg-btn--outline pg-btn--lg" href="../commission_request.html?product=flower-keyring" data-product-link>
+              {% if product.commission %}
+              <a class="pg-btn pg-btn--outline pg-btn--lg" href="/commission_request.html?product={{ product.id | urlencode }}">
                 커미션 신청하기
               </a>
+              {% endif %}
               <a class="pg-btn pg-btn--dark pg-btn--lg" href="#login-modal"
                 >구매하기</a
               >
@@ -166,6 +154,7 @@
         </div>
 
         <!-- ===== 탭: 상품 설명 · 리뷰 · 거래 안내 · 지도 보기 (CSS만으로 전환) ===== -->
+        {% set review_count = product.review_count or 0 %}
         <div class="pg-tabs">
           <input type="radio" name="detail-tab" id="tab-desc" checked />
           <input type="radio" name="detail-tab" id="tab-review" />
@@ -174,21 +163,24 @@
 
           <div class="pg-tablist" role="tablist">
             <label for="tab-desc">상품 설명</label>
-            <label for="tab-review" data-product-field="reviewTab">리뷰 6</label>
+            <label for="tab-review">리뷰 {{ review_count }}</label>
             <label for="tab-trade">거래 안내</label>
             <label for="tab-map">지도 보기</label>
           </div>
 
           <div class="pg-panels">
             <div class="pg-panel pg-panel-desc">
-              <p data-product-field="description">코바늘로 정성껏 뜬 데이지 꽃 키링이에요. 크기는 약 6cm예요.</p>
+              <p style="white-space: pre-line">{{ product.description }}</p>
             </div>
 
             <div class="pg-panel pg-panel-review" id="reviews">
-              <p data-product-field="reviewSummary">뜨개 꽃 키링의 리뷰 6개를 볼 수 있어요.</p>
+              <p>
+                {% if review_count %}{{ product.name }}의 리뷰 {{ review_count }}개를 볼 수 있어요.
+                {% else %}아직 등록된 리뷰가 없어요.{% endif %}
+              </p>
               <div class="pg-review-actions">
-                <a class="pg-btn pg-btn--outline" href="../review_list.html" data-product-link>리뷰 목록 보기</a>
-                <a class="pg-btn pg-btn--dark" href="../review_write.html" data-product-link>리뷰 작성</a>
+                <a class="pg-btn pg-btn--outline" href="/review_list.html?product={{ product.id | urlencode }}">리뷰 목록 보기</a>
+                <a class="pg-btn pg-btn--dark" href="/review_write.html?product={{ product.id | urlencode }}">리뷰 작성</a>
               </div>
             </div>
 
@@ -201,30 +193,24 @@
 
             <div class="pg-panel pg-panel-map">
               <div class="pg-map pg-map--wide">
-                <iframe
-                  src="https://www.google.com/maps/embed?pb=!1m5!3m3!1m2!1s0x357c988459902d69%3A0xf2536b3850f9d80d!2z7J207ZmU7Jes7J6Q64yA7ZWZ6rWQ!5e0!3m2!1sko!2skr!4v1794479405145!5m2!1sko!2skr"
-                  width="100%"
-                  height="100%"
-                  style="border: 0"
-                  allowfullscreen=""
-                  loading="lazy"
-                  referrerpolicy="no-referrer-when-downgrade"
-                ></iframe>
-                <div class="pg-map-pin">
-                  <span>이화여대 ECC</span>
-                  <svg
-                    width="32"
-                    height="45"
-                    viewBox="0 0 32 45"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M16 45C5 29 0 22 0 16a16 16 0 0 1 32 0c0 6-5 13-16 29z"
-                      fill="#191919"
-                    />
-                    <circle cx="16" cy="16" r="6" fill="#fff" />
-                  </svg>
+                {% if product.lat and product.lng %}
+                <div
+                  class="pg-detail-map"
+                  data-detail-map
+                  data-lat="{{ product.lat }}"
+                  data-lng="{{ product.lng }}"
+                  data-label="{{ product.address | replace('이화여자대학교 ', '') }}"
+                ></div>
+                <div class="pg-map-empty" data-map-fallback hidden>
+                  <strong>지도를 불러오지 못했어요.</strong>
+                  <span>아래 거래 희망 장소를 확인해 주세요.</span>
                 </div>
+                {% else %}
+                <div class="pg-map-empty">
+                  <strong>판매자가 지도에서 위치를 고르지 않았어요.</strong>
+                  <span>아래 거래 희망 장소를 확인하고, 자세한 위치는 판매자에게 물어봐 주세요.</span>
+                </div>
+                {% endif %}
               </div>
               <div class="pg-selected">
                 <svg
@@ -242,11 +228,8 @@
                   />
                 </svg>
                 <div>
-                  <strong>이화여대 ECC</strong>
-                  <span
-                    >서울 서대문구 이화여대길 52 · 이대 안에서 직접 만나
-                    거래해요.</span
-                  >
+                  <strong>{{ product.address }}</strong>
+                  <span>{% if product.address_detail %}{{ product.address_detail }} · {% endif %}이대 안에서 직접 만나 거래해요.</span>
                 </div>
               </div>
             </div>
@@ -257,98 +240,35 @@
         <section aria-labelledby="related-title">
           <div class="pg-related-head">
             <h2 id="related-title">같이 보면 좋은 상품</h2>
-            <a href="../product_list.html">더보기 ›</a>
+            <a href="{{ url_for('product_list') }}">더보기 ›</a>
           </div>
+          {% if related %}
           <ul class="pg-related">
+            {% for item in related %}
             <li class="pg-card-item">
               <div class="pg-thumbbox">
-                <a href="product_detail.html?product=beads" aria-label="청록 비즈 팔찌">
-                  <img
-                    src="../static/images/product_2.jpg"
-                    alt="청록 비즈 팔찌"
-                  />
+                <a href="{{ url_for('product_detail', product_id=item.id) }}" aria-label="{{ item.name }}">
+                  <img src="{{ (item.images[0] if item.images else '') | image_url }}" alt="{{ item.name }}" loading="lazy" />
                 </a>
                 <a
                   class="pg-heart"
                   href="#login-modal"
                   aria-label="관심 상품에 담기"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.2C19.5 15.4 12 20 12 20z"
-                    /></svg
-                ></a>
-              </div>
-              <p class="pg-seller-id">@maker_bora</p>
-              <p class="pg-item-name">청록 비즈 팔찌</p>
-              <p class="pg-item-price">9,000원</p>
-            </li>
-            <li class="pg-card-item">
-              <div class="pg-thumbbox">
-                <a href="product_detail.html?product=sunflower" aria-label="뜨개 해바라기 키링">
-                  <img
-                    src="../static/images/product_3.jpg"
-                    alt="뜨개 해바라기 키링"
+                  <path
+                    d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.2C19.5 15.4 12 20 12 20z"
                   />
-                </a>
-                <a
-                  class="pg-heart"
-                  href="#login-modal"
-                  aria-label="관심 상품에 담기"
-                  ><svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.2C19.5 15.4 12 20 12 20z"
-                    /></svg
-                ></a>
+                </svg></a>
               </div>
-              <p class="pg-seller-id">@thread_sun</p>
-              <p class="pg-item-name">뜨개 해바라기 키링</p>
-              <p class="pg-item-price">12,000원</p>
+              <p class="pg-seller-id">@{{ item.seller_id }}</p>
+              <p class="pg-item-name">{{ item.name }}</p>
+              <p class="pg-item-price">{{ item.price | won }}</p>
             </li>
-            <li class="pg-card-item">
-              <div class="pg-thumbbox">
-                <a href="product_detail.html?product=postcard" aria-label="식물 드로잉 엽서">
-                  <img
-                    src="../static/images/product_4.png"
-                    alt="식물 드로잉 엽서"
-                  />
-                </a>
-                <a
-                  class="pg-heart"
-                  href="#login-modal"
-                  aria-label="관심 상품에 담기"
-                  ><svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.2C19.5 15.4 12 20 12 20z"
-                    /></svg
-                ></a>
-              </div>
-              <p class="pg-seller-id">@slow_post</p>
-              <p class="pg-item-name">식물 드로잉 엽서</p>
-              <p class="pg-item-price">6,000원</p>
-            </li>
-            <li class="pg-card-item">
-              <div class="pg-thumbbox">
-                <a href="product_detail.html?product=linen" aria-label="린넨 스트링 파우치">
-                  <img
-                    src="../static/images/product_5.jpg"
-                    alt="린넨 스트링 파우치"
-                  />
-                </a>
-                <a
-                  class="pg-heart"
-                  href="#login-modal"
-                  aria-label="관심 상품에 담기"
-                  ><svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.2C19.5 15.4 12 20 12 20z"
-                    /></svg
-                ></a>
-              </div>
-              <p class="pg-seller-id">@linen_sori</p>
-              <p class="pg-item-name">린넨 스트링 파우치</p>
-              <p class="pg-item-price">16,000원</p>
-            </li>
+            {% endfor %}
           </ul>
+          {% else %}
+          <p class="pg-related-empty">아직 다른 작품이 없어요.</p>
+          {% endif %}
         </section>
 
         <!-- ===== 모달: 로그인 유도 (구매하기·관심을 누르면 열림) ===== -->
@@ -376,11 +296,14 @@
             <p>구매하기와 관심 담기는 로그인 후 이용할 수 있어요.</p>
             <div class="pg-modal-btns">
               <a class="pg-btn pg-btn--outline" href="#">취소</a>
-              <a class="pg-btn pg-btn--dark" href="login.html">로그인하기</a>
+              <a class="pg-btn pg-btn--dark" href="/templates/login.html">로그인하기</a>
             </div>
           </div>
         </div>
       </div>
     </main>
+    {% if product.lat and product.lng %}
+    <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey={{ kakao_key }}&autoload=false"></script>
+    {% endif %}
   </body>
 </html>

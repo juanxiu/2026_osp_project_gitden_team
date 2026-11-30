@@ -1,0 +1,6 @@
+{
+  "apiKey": "Firebase 콘솔 > 프로젝트 설정 > 일반 > 웹 앱의 apiKey",
+  "authDomain": "opensw-f8acb.firebaseapp.com",
+  "databaseURL": "https://opensw-f8acb-default-rtdb.firebaseio.com",
+  "storageBucket": "opensw-f8acb.appspot.com"
+}

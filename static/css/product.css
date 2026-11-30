@@ -1010,3 +1010,56 @@ main:has(.pg) {
   gap: 8px;
   margin-top: 16px;
 }
+
+/* 지도 위의 핀: 이름표 + 핀 아이콘 (상품 등록 · 상품 상세 지도에서 함께 쓴다) */
+.pg-trade-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.pg-trade-pin span {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 7px 12px;
+  border: 1.5px solid #191919;
+  border-radius: 8px;
+  background: #fff;
+  color: #191919;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* 상품 상세 > 지도 보기: 판매자가 고른 좌표에 카카오맵 핀을 다시 찍는다 */
+.pg .pg-detail-map {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+.pg .pg-map-empty {
+  display: grid;
+  place-content: center;
+  gap: 4px;
+  height: 100%;
+  padding: 24px;
+  text-align: center;
+  color: var(--sub);
+}
+.pg .pg-map-empty strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+.pg .pg-thumbcol button.pg-thumb {
+  padding: 0;
+  cursor: pointer;
+}
+.pg .pg-chip--off {
+  background: var(--surf);
+  color: var(--sub);
+}
+.pg .pg-related-empty {
+  padding: 24px 0;
+  color: var(--sub);
+}

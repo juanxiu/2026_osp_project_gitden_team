@@ -4,49 +4,20 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>상품 등록하기 | 깃든 마켓</title>
-    <link rel="stylesheet" href="../static/css/product.css" />
-    <link rel="stylesheet" href="../static/css/market-header.css" />
-    <link rel="stylesheet" href="../static/css/product-register.css" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/product.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/market-header.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/product-register.css') }}" />
   </head>
   <body class="register-page">
     <main>
       <div class="pg">
         <header class="market-header market-header--register">
-          <div class="market-header-top">
-            <a class="market-logo" href="../product_list.html">깃든마켓</a>
-            <div class="market-search">
-              <input
-                type="search"
-                placeholder="머그가 필요한 순간"
-                aria-label="작품 검색"
-              />
-              <img src="../static/images/product-register/search.svg" alt="" />
-            </div>
-            <span class="market-trending">
-              <strong>2</strong> 뜨개 키링
-              <img
-                src="../static/images/product-register/trending-chevron.svg"
-                alt=""
-              />
-            </span>
-            <nav class="market-account" aria-label="계정">
-              <span class="market-shortcut"
-                ><img src="../assets/heart.svg" alt="" />관심</span
-              >
-              <span class="market-shortcut"
-                ><img src="../assets/user.svg" alt="" />내 정보</span
-              >
-              <span class="market-shortcut"
-                ><img src="../assets/cart.svg" alt="" />장바구니</span
-              >
-              <a class="market-sign-in" href="login.html">로그아웃</a>
-            </nav>
-          </div>
+          {% include "partials/market_header.html" %}
         </header>
 
         <div class="pg-back">
           <a href="#leave-modal">
-            <img src="../static/images/product-register/return.svg" alt="" />
+            <img src="{{ url_for('static', filename='images/product-register/return.svg') }}" alt="" />
             돌아가기
           </a>
         </div>
@@ -56,7 +27,26 @@
           <p>판매할 상품의 정보와 사진을 입력해주세요.</p>
         </div>
 
-        <form class="pg-form">
+        {% macro field_error(name) -%}
+          {%- if errors.get(name) %}<p class="pg-error" id="{{ name }}-error">{{ errors[name] }}</p>{% endif -%}
+        {%- endmacro %}
+        {% macro invalid(name) -%}
+          {%- if errors.get(name) %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif -%}
+        {%- endmacro %}
+
+        <form
+          class="pg-form"
+          action="{{ url_for('create_product') }}"
+          method="post"
+          enctype="multipart/form-data"
+          data-product-form
+        >
+          {% if errors %}
+          <div class="pg-form-alert" role="alert">
+            <strong>{{ errors.get('form') or '입력한 내용을 다시 확인해 주세요.' }}</strong>
+            {% if not errors.get('form') %}<span>사진은 보안상 다시 선택해야 해요.</span>{% endif %}
+          </div>
+          {% endif %}
           <div class="pg-grid">
             <!-- ===== 왼쪽: 입력 폼 ===== -->
             <div class="pg-card">
@@ -68,10 +58,14 @@
                     type="text"
                     id="seller_id"
                     name="seller_id"
-                    value="ewha_creator02"
+                    value="{{ values.get('seller_id', '') }}"
                     placeholder="판매자 ID를 입력해주세요."
-                    required
+                    maxlength="30"
+                    pattern="[A-Za-z0-9_.]{2,30}"
+                    title="영문, 숫자, 밑줄(_), 마침표(.)로 2~30자"
+                    required{{ invalid('seller_id') }}
                   />
+                  {{ field_error('seller_id') }}
                 </div>
               </div>
 
@@ -83,9 +77,12 @@
                     type="text"
                     id="product_name"
                     name="product_name"
+                    value="{{ values.get('product_name', '') }}"
                     placeholder="제목을 입력해주세요."
-                    required
+                    maxlength="40"
+                    required{{ invalid('product_name') }}
                   />
+                  {{ field_error('product_name') }}
                 </div>
               </div>
 
@@ -97,10 +94,28 @@
                     type="number"
                     id="price"
                     name="price"
+                    value="{{ values.get('price', '') if values.get('price') is not none else '' }}"
                     min="0"
+                    max="10000000"
+                    step="1"
+                    inputmode="numeric"
                     placeholder="가격을 입력해주세요."
-                    required
+                    required{{ invalid('price') }}
                   />
+                  {{ field_error('price') }}
+                </div>
+              </div>
+
+              <div class="pg-field">
+                <label class="pg-label" for="category">카테고리 *</label>
+                <div class="pg-control">
+                  <select class="pg-select" id="category" name="category" required{{ invalid('category') }}>
+                    <option value="" disabled{% if not values.get('category') %} selected{% endif %}>카테고리를 골라 주세요.</option>
+                    {% for category in categories %}
+                    <option value="{{ category }}"{% if values.get('category') == category %} selected{% endif %}>{{ category }}</option>
+                    {% endfor %}
+                  </select>
+                  {{ field_error('category') }}
                 </div>
               </div>
 
@@ -109,7 +124,7 @@
                 <div class="pg-control">
                   <div class="pg-input-icon">
                     <img
-                      src="../static/images/product-register/pin.svg"
+                      src="{{ url_for('static', filename='images/product-register/pin.svg') }}"
                       alt=""
                     />
                     <input
@@ -117,21 +132,29 @@
                       type="text"
                       id="address"
                       name="address"
+                      value="{{ values.get('address', '') }}"
+                      {% if values.get('lat') %}data-pinned-value="{{ values.get('address', '') }}"{% endif %}
                       placeholder="직접 입력하기"
-                      required
+                      maxlength="100"
+                      required{{ invalid('address') }}
                     />
                   </div>
+                  {{ field_error('address') }}
                   <p class="pg-help">
                     직접 입력하거나, 오른쪽 지도에서 핀을 찍어 선택할 수 있어요.
                   </p>
                   <!-- 지도에서 핀을 찍으면 좌표가 채워진다. 직접 입력하면 비어 있다. -->
-                  <input type="hidden" id="lat" name="lat" />
-                  <input type="hidden" id="lng" name="lng" />
+                  <input type="hidden" id="lat" name="lat" value="{{ values.get('lat') or '' }}" />
+                  <input type="hidden" id="lng" name="lng" value="{{ values.get('lng') or '' }}" />
                 </div>
               </div>
 
               <!-- 지도에서 핀을 찍으면 나타난다. 층이나 만날 지점을 적는 칸 -->
-              <div class="pg-field" id="address-detail-field" hidden>
+              <div
+                class="pg-field"
+                id="address-detail-field"
+                {% if not values.get('lat') and not values.get('address_detail') and not errors.get('address_detail') %}hidden{% endif %}
+              >
                 <label class="pg-label" for="address_detail">상세 위치</label>
                 <div class="pg-control">
                   <input
@@ -139,9 +162,11 @@
                     type="text"
                     id="address_detail"
                     name="address_detail"
+                    value="{{ values.get('address_detail', '') }}"
                     maxlength="50"
-                    placeholder="예: 1층 로비 소파 앞"
+                    placeholder="예: 1층 로비 소파 앞"{{ invalid('address_detail') }}
                   />
+                  {{ field_error('address_detail') }}
                   <p class="pg-help">
                     층이나 만날 지점을 적어 주면 구매자가 찾기 쉬워요. (선택)
                   </p>
@@ -151,11 +176,12 @@
               <div class="pg-field">
                 <label class="pg-label" for="status">상품 상태 *</label>
                 <div class="pg-control">
-                  <select class="pg-select" id="status" name="status" required>
-                    <option value="새 상품">새 상품</option>
-                    <option value="거의 새 상품">거의 새 상품</option>
-                    <option value="사용감 있음">사용감 있음</option>
+                  <select class="pg-select" id="status" name="status" required{{ invalid('status') }}>
+                    {% for status in statuses %}
+                    <option value="{{ status }}"{% if values.get('status') == status %} selected{% endif %}>{{ status }}</option>
+                    {% endfor %}
                   </select>
+                  {{ field_error('status') }}
                 </div>
               </div>
 
@@ -166,9 +192,11 @@
                     class="pg-textarea"
                     id="description"
                     name="description"
+                    maxlength="2000"
                     placeholder="상품 설명을 입력해주세요."
-                    required
-                  ></textarea>
+                    required{{ invalid('description') }}
+                  >{{ values.get('description', '') }}</textarea>
+                  {{ field_error('description') }}
                 </div>
               </div>
 
@@ -176,7 +204,7 @@
                 <span class="pg-label">커미션 수락</span>
                 <div class="pg-control">
                   <label class="pg-switch">
-                    <input type="checkbox" name="commission" value="1" />
+                    <input type="checkbox" name="commission" value="1"{% if values.get('commission') %} checked{% endif %} />
                     <span class="pg-track" aria-hidden="true"></span>
                     <span class="pg-switch-text">
                       <span class="pg-off">커미션을 받지 않아요</span>
@@ -200,7 +228,8 @@
                       id="picture"
                       name="picture"
                       accept=".png,.jpg,.jpeg,.webp"
-                      aria-describedby="picture-help"
+                      aria-describedby="picture-help{% if errors.get('picture') %} picture-error{% endif %}"
+                      data-max-files="{{ max_images }}"
                       multiple
                       required
                     />
@@ -213,16 +242,17 @@
                     <span class="pg-file-selected" aria-hidden="true"
                       >사진이 선택되었어요</span
                     >
-                    <span class="pg-file-count" aria-hidden="true">0 / 5</span>
+                    <span class="pg-file-count" aria-hidden="true">0 / {{ max_images }}</span>
                   </div>
-                  <div class="pg-thumbs">
+                  <div class="pg-thumbs" data-photo-previews>
                     <label class="pg-add-photo" for="picture">
                       <img
-                        src="../static/images/product-register/add-photo.svg"
+                        src="{{ url_for('static', filename='images/product-register/add-photo.svg') }}"
                         alt="사진 추가"
                       />
                     </label>
                   </div>
+                  <p class="pg-error" id="picture-error" {% if not errors.get('picture') %}hidden{% endif %}>{{ errors.get('picture', '') }}</p>
                   <p class="pg-help" id="picture-help">
                     첫 번째 사진이 대표 사진이 돼요. (최대 5장 · JPG, PNG, WebP
                     · 장당 5MB)
@@ -231,12 +261,9 @@
               </div>
 
               <div class="pg-actions">
-                <a
-                  class="pg-btn pg-btn--dark pg-btn--block"
-                  href="product_result.html"
-                >
+                <button class="pg-btn pg-btn--dark pg-btn--block" type="submit">
                   등록하기
-                </a>
+                </button>
               </div>
             </div>
 
@@ -257,43 +284,43 @@
                 <div class="pg-map-drawing" aria-hidden="true">
                   <img
                     class="pg-map-road-bottom"
-                    src="../static/images/product-register/road-horizontal.svg"
+                    src="{{ url_for('static', filename='images/product-register/road-horizontal.svg') }}"
                     alt=""
                   />
                   <img
                     class="pg-map-road-left"
-                    src="../static/images/product-register/road-vertical.svg"
+                    src="{{ url_for('static', filename='images/product-register/road-vertical.svg') }}"
                     alt=""
                   />
                   <img
                     class="pg-map-road-right"
-                    src="../static/images/product-register/road-vertical.svg"
+                    src="{{ url_for('static', filename='images/product-register/road-vertical.svg') }}"
                     alt=""
                   />
                   <div class="pg-campus-boundary"></div>
                   <img
                     class="pg-map-path-cross"
-                    src="../static/images/product-register/path-horizontal.svg"
+                    src="{{ url_for('static', filename='images/product-register/path-horizontal.svg') }}"
                     alt=""
                   />
                   <img
                     class="pg-map-path-west"
-                    src="../static/images/product-register/path-vertical.svg"
+                    src="{{ url_for('static', filename='images/product-register/path-vertical.svg') }}"
                     alt=""
                   />
                   <img
                     class="pg-map-path-east"
-                    src="../static/images/product-register/path-vertical.svg"
+                    src="{{ url_for('static', filename='images/product-register/path-vertical.svg') }}"
                     alt=""
                   />
                   <img
                     class="pg-map-lawn"
-                    src="../static/images/product-register/lawn.svg"
+                    src="{{ url_for('static', filename='images/product-register/lawn.svg') }}"
                     alt=""
                   />
                   <img
                     class="pg-map-pond"
-                    src="../static/images/product-register/pond.svg"
+                    src="{{ url_for('static', filename='images/product-register/pond.svg') }}"
                     alt=""
                   />
                   <div class="pg-campus-building pg-campus-west"></div>
@@ -333,7 +360,7 @@
               </div>
 
               <div class="pg-selected">
-                <img src="../static/images/product-register/pin.svg" alt="" />
+                <img src="{{ url_for('static', filename='images/product-register/pin.svg') }}" alt="" />
                 <div>
                   <strong>선택한 장소가 없어요.</strong>
                   <span>핀을 찍지 않고 직접 입력해도 돼요.</span>
@@ -368,7 +395,7 @@
             <p>지금 나가면 입력한 내용과 사진이 저장되지 않아요.</p>
             <div class="pg-modal-btns">
               <a class="pg-btn pg-btn--outline" href="#">계속 작성하기</a>
-              <a class="pg-btn pg-btn--dark" href="../product_list.html"
+              <a class="pg-btn pg-btn--dark" href="{{ url_for('product_list') }}"
                 >나가기</a
               >
             </div>
@@ -378,7 +405,8 @@
       </div>
     </main>
     <!-- 카카오맵 SDK: appkey에 JavaScript 키를 넣는다. services는 주소 변환(Geocoder)용 -->
-    <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=30d79ba72d8ca7ec127139ddf55b5b2d&libraries=services&autoload=false"></script>
-    <script src="../static/js/trade-location-map.js"></script>
+    <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey={{ kakao_key }}&libraries=services&autoload=false"></script>
+    <script src="{{ url_for('static', filename='js/trade-location-map.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/product-register.js') }}"></script>
   </body>
 </html>

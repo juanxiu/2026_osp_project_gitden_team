@@ -1,0 +1,19 @@
+<div class="market-header-top">
+  <a class="market-logo" href="{{ url_for('product_list') }}">깃든마켓</a>
+  <form class="market-search" action="{{ url_for('product_list') }}" method="get" role="search">
+    <input type="search" name="q" value="{{ query or '' }}" placeholder="머그가 필요한 순간" aria-label="작품 검색" />
+    <button class="market-search-button" type="submit" aria-label="검색">
+      <img src="{{ url_for('static', filename='images/product-register/search.svg') }}" alt="" />
+    </button>
+  </form>
+  <a class="market-trending" href="{{ url_for('product_list', q='뜨개 키링') }}">
+    <strong>2</strong> 뜨개 키링
+    <img src="{{ url_for('static', filename='images/product-register/trending-chevron.svg') }}" alt="" />
+  </a>
+  <nav class="market-account" aria-label="계정">
+    <span class="market-shortcut"><img src="/assets/heart.svg" alt="" />관심</span>
+    <span class="market-shortcut"><img src="/assets/user.svg" alt="" />내 정보</span>
+    <span class="market-shortcut"><img src="/assets/cart.svg" alt="" />장바구니</span>
+    <a class="market-sign-in" href="/templates/login.html">로그인</a>
+  </nav>
+</div>

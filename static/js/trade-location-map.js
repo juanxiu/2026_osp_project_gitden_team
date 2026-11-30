@@ -63,6 +63,22 @@
     });
     let lastRequest = 0; // 가장 마지막에 누른 곳의 결과만 쓰기 위한 번호
 
+    // 서버 검증에서 돌아온 경우: 이미 고른 좌표가 있으면 핀을 다시 찍어 둔다.
+    if (latInput.value && lngInput.value) {
+      const saved = new kakao.maps.LatLng(Number(latInput.value), Number(lngInput.value));
+      pin.setPosition(saved);
+      pin.setMap(map);
+      map.setCenter(saved);
+      hint.hidden = true;
+      addressInput.dataset.pinnedValue = addressInput.value;
+      setPinLabel(shortName(addressInput.value) || "선택한 위치");
+      updateSelected(
+        addressInput.value || "선택한 위치",
+        "층이나 만날 지점은 상세 위치에 적어 주세요.",
+        true,
+      );
+    }
+
     // 확대·축소 버튼: level이 작을수록 가까이 보인다.
     zoomIn.disabled = false;
     zoomOut.disabled = false;

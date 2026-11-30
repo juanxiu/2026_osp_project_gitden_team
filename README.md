@@ -1,10 +1,35 @@
 # 깃든마켓
 
-오픈소프트웨어플랫폼 팀 프로젝트입니다. 저장소를 내려받아 `product_list.html`을 브라우저에서 열면 화면을 확인할 수 있습니다.
+오픈소프트웨어플랫폼 팀 프로젝트입니다.
+
+## 실행하기
+
+```bash
+pip install -r requirements.txt
+python app.py            # http://localhost:5000
+```
+
+- `authentication/firebase_auth.json`이 있으면 Firebase Realtime Database(`opensw-f8acb`)에 저장합니다. `authentication/firebase_auth.example.json`을 복사한 뒤 Firebase 콘솔 > 프로젝트 설정 > 내 앱(웹)의 값을 넣으세요. 이 파일은 git에 올라가지 않습니다.
+- 키 파일이 없으면 `data/local_db.json`에 저장하고, 처음 실행할 때 예시 작품 7개를 넣어 둡니다.
+- Firebase에 예시 작품을 넣으려면 `python seed_products.py`를 한 번 실행합니다.
+- 테스트: `python -m pytest -q`
+
+### 상품 파트 주소
+
+| 주소 | 내용 |
+| --- | --- |
+| `GET /` | 상품 목록 (`?q=` 검색, `?page=` 전체 작품 페이지) |
+| `GET /products/new` | 상품 등록 폼 |
+| `POST /products` | 상품 저장 → 등록 결과로 이동 |
+| `GET /products/<id>` | 상품 상세 |
+| `GET /products/<id>/result` | 등록 결과 |
+| `GET /api/products/<id>` | 리뷰·커미션 화면이 쓰는 상품 정보(JSON) |
+
+예전 정적 주소(`templates/product_detail.html?product=...` 등)는 새 주소로 자동 이동합니다.
 
 | 화면 | 파일 |
 | --- | --- |
-| 상품 목록 | [product_list.html](product_list.html) |
+| 상품 목록 | [templates/product_list.html](templates/product_list.html) |
 | 상품 등록 | [templates/product_register.html](templates/product_register.html) |
 | 상품 상세 | [templates/product_detail.html](templates/product_detail.html) |
 | 등록 결과 | [templates/product_result.html](templates/product_result.html) |

@@ -131,3 +131,22 @@
     border-left: 0;
   }
 }
+
+/* 검색창을 form으로 바꾸면서 추가한 버튼 */
+.market-search {
+  margin: 0;
+}
+
+.market-search-button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+a.market-trending {
+  color: inherit;
+  text-decoration: none;
+}

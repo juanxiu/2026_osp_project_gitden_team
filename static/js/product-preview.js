@@ -63,68 +63,78 @@
 
   const requestedProduct = new URLSearchParams(window.location.search).get("product");
   const productId = requestedProduct ?? (page === "commission" ? "linen" : "flower-keyring");
-  if (!Object.hasOwn(products, productId)) {
+  const notFound = () =>
     window.location.replace(page === "detail" ? "product_not_found.html" : "templates/product_not_found.html");
-    return;
+
+  if (Object.hasOwn(products, productId)) {
+    render(products[productId]);
+  } else if (window.location.protocol.startsWith("http")) {
+    // Flask 서버(app.py)로 열었을 때: 새로 등록한 상품은 서버에서 정보를 가져온다.
+    fetch(`/api/products/${encodeURIComponent(productId)}`)
+      .then((response) => (response.ok ? response.json() : Promise.reject()))
+      .then((product) => render(product, true), notFound);
+  } else {
+    notFound();
   }
 
-  const product = products[productId];
-  const reviewCount = product.reviewCount ?? 0;
-  const fields = {
-    ...product,
-    handle: `@${product.seller}`,
-    reviewCount,
-    reviewTab: `리뷰 ${reviewCount}`,
-    reviewSummary: reviewCount ? `${product.name}의 리뷰 ${reviewCount}개를 볼 수 있어요.` : "아직 등록된 리뷰가 없어요.",
-  };
-
-  for (const element of document.querySelectorAll("[data-product-field]")) {
-    element.textContent = fields[element.dataset.productField];
-  }
-
-  for (const link of document.querySelectorAll("[data-product-link]")) {
-    const url = new URL(link.href);
-    url.searchParams.set("product", productId);
-    link.href = url.href;
-  }
-
-  if (requestedProduct && (productId !== "flower-keyring" || page === "commission")) {
-    for (const image of document.querySelectorAll("[data-product-image]")) {
-      image.src = new URL(product.image, imageRoot);
-      image.alt = image.dataset.productImage === "thumbnail" ? `${product.name} 사진 1` : product.name;
-    }
-  }
-
-  if (page === "detail") {
-    document.title = `${product.name} | 깃든마켓`;
-    if (productId !== "flower-keyring") {
-      document.querySelectorAll(".pg-thumbcol .pg-thumb:not(:first-child)").forEach((thumbnail) => {
-        thumbnail.hidden = true;
-      });
-      document.querySelector(".pg-count").textContent = "1 / 1";
-    }
-
-    const showReviewTab = () => {
-      if (window.location.hash === "#reviews") {
-        document.querySelector("#tab-review").checked = true;
-      }
+  function render(product, fromServer = false) {
+    const reviewCount = product.reviewCount ?? 0;
+    const fields = {
+      ...product,
+      handle: `@${product.seller}`,
+      reviewCount,
+      reviewTab: `리뷰 ${reviewCount}`,
+      reviewSummary: reviewCount ? `${product.name}의 리뷰 ${reviewCount}개를 볼 수 있어요.` : "아직 등록된 리뷰가 없어요.",
     };
-    showReviewTab();
-    window.addEventListener("hashchange", showReviewTab);
-  }
 
-  if (page === "review-list") {
-    document.title = `${product.name} 리뷰 | 깃든마켓`;
-    document.querySelectorAll("[data-sample-reviews]").forEach((section) => {
-      section.hidden = !reviewCount;
-    });
-    document.querySelector("[data-review-empty]").hidden = Boolean(reviewCount);
-  }
+    for (const element of document.querySelectorAll("[data-product-field]")) {
+      element.textContent = fields[element.dataset.productField];
+    }
 
-  if (page === "review-write") {
-    document.querySelector(".write-form").addEventListener("submit", (event) => {
-      event.preventDefault();
-      window.location.hash = "review-done";
-    });
+    for (const link of document.querySelectorAll("[data-product-link]")) {
+      const url = new URL(link.href);
+      url.searchParams.set("product", productId);
+      link.href = url.href;
+    }
+
+    if (fromServer || (requestedProduct && (productId !== "flower-keyring" || page === "commission"))) {
+      for (const image of document.querySelectorAll("[data-product-image]")) {
+        image.src = new URL(product.image, imageRoot);
+        image.alt = image.dataset.productImage === "thumbnail" ? `${product.name} 사진 1` : product.name;
+      }
+    }
+
+    if (page === "detail") {
+      document.title = `${product.name} | 깃든마켓`;
+      if (productId !== "flower-keyring") {
+        document.querySelectorAll(".pg-thumbcol .pg-thumb:not(:first-child)").forEach((thumbnail) => {
+          thumbnail.hidden = true;
+        });
+        document.querySelector(".pg-count").textContent = "1 / 1";
+      }
+
+      const showReviewTab = () => {
+        if (window.location.hash === "#reviews") {
+          document.querySelector("#tab-review").checked = true;
+        }
+      };
+      showReviewTab();
+      window.addEventListener("hashchange", showReviewTab);
+    }
+
+    if (page === "review-list") {
+      document.title = `${product.name} 리뷰 | 깃든마켓`;
+      document.querySelectorAll("[data-sample-reviews]").forEach((section) => {
+        section.hidden = !reviewCount;
+      });
+      document.querySelector("[data-review-empty]").hidden = Boolean(reviewCount);
+    }
+
+    if (page === "review-write") {
+      document.querySelector(".write-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        window.location.hash = "review-done";
+      });
+    }
   }
 })();

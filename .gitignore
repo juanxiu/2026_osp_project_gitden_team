@@ -1,0 +1,12 @@
+# Firebase 키는 올리지 않는다. (example 파일을 복사해서 firebase_auth.json으로 만든다)
+authentication/firebase_auth.json
+
+# 로컬 실행용 데이터와 업로드한 사진
+data/
+static/images/uploads/
+
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/

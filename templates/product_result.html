@@ -3,14 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>등록 결과 | 깃든 마켓</title>
-    <link rel="stylesheet" href="../static/css/product.css" />
+    <title>등록 결과 · {{ product.name }} | 깃든 마켓</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/product.css') }}" />
   </head>
   <body>
     <main>
       <div class="pg">
         <div class="pg-back">
-          <a href="product_register.html">
+          <a href="{{ url_for('product_register') }}">
             <svg
               width="20"
               height="18"
@@ -33,47 +33,36 @@
           <p>상품이 등록되었어요. 입력한 정보를 확인해 주세요.</p>
         </div>
 
+        {% set images = product.images or [''] %}
         <div class="pg-product">
           <div class="pg-gallery">
             <div class="pg-thumbcol">
-              <div class="pg-thumb is-active">
-                <img
-                  src="../static/images/product_1.jpeg"
-                  alt="뜨개 꽃 키링 사진 1"
-                />
+              {% for image in images %}
+              <div class="pg-thumb{% if loop.first %} is-active{% endif %}">
+                <img src="{{ image | image_url }}" alt="{{ product.name }} 사진 {{ loop.index }}" />
               </div>
-              <div class="pg-thumb">
-                <img
-                  src="../static/images/product_1.jpeg"
-                  alt="뜨개 꽃 키링 사진 2"
-                />
-              </div>
-              <div class="pg-thumb">
-                <img
-                  src="../static/images/product_1.jpeg"
-                  alt="뜨개 꽃 키링 사진 3"
-                />
-              </div>
+              {% endfor %}
             </div>
 
             <div class="pg-main">
-              <img
-                src="../static/images/product_1.jpeg"
-                alt="뜨개 꽃 키링 대표 사진"
-              />
-              <span class="pg-count">1 / 3</span>
+              <img src="{{ images[0] | image_url }}" alt="{{ product.name }} 대표 사진" />
+              <span class="pg-count">1 / {{ images | length }}</span>
             </div>
           </div>
 
           <!-- 오른쪽: 상품 정보 -->
           <div class="pg-info">
-            <div class="pg-seller"><i></i>ewha_creator02</div>
-            <h2 class="pg-name">뜨개 꽃 키링</h2>
-            <p class="pg-price">8,000원</p>
+            <div class="pg-seller"><i></i>{{ product.seller_id }}</div>
+            <h2 class="pg-name">{{ product.name }}</h2>
+            <p class="pg-price">{{ product.price | won }}</p>
             <dl class="pg-rows">
               <div>
+                <dt>카테고리</dt>
+                <dd>{{ product.category or '기타' }}</dd>
+              </div>
+              <div>
                 <dt>상품 상태</dt>
-                <dd>새 상품</dd>
+                <dd>{{ product.status }}</dd>
               </div>
               <div>
                 <dt>거래 희망 장소</dt>
@@ -92,12 +81,16 @@
                       d="M8 21C2.5 14.5 1 11.5 1 8.5a7 7 0 0 1 14 0c0 3-1.5 6-7 12.5z"
                     />
                   </svg>
-                  이화여대 ECC (서울 서대문구 이화여대길 52)
+                  {{ product.address }}{% if product.address_detail %} · {{ product.address_detail }}{% endif %}
+                  {% if product.lat %}<small>(지도 핀 저장됨)</small>{% endif %}
                 </dd>
               </div>
               <div>
                 <dt>커미션</dt>
-                <dd><span class="pg-chip">커미션 가능</span></dd>
+                <dd>
+                  {% if product.commission %}<span class="pg-chip">커미션 가능</span>
+                  {% else %}<span class="pg-chip pg-chip--off">커미션 받지 않음</span>{% endif %}
+                </dd>
               </div>
             </dl>
           </div>
@@ -108,15 +101,15 @@
           <div class="pg-tablist"><label>상품 설명</label></div>
           <div class="pg-panels">
             <div class="pg-panel">
-              <p>코바늘로 정성껏 뜬 데이지 꽃 키링이에요. 크기는 약 6cm예요.</p>
+              <p style="white-space: pre-line">{{ product.description }}</p>
             </div>
           </div>
         </div>
 
         <div class="pg-after">
-          <a class="pg-btn pg-btn--dark" href="../product_list.html">목록으로</a>
-          <a class="pg-btn pg-btn--outline" href="product_detail.html?product=flower-keyring">상품 상세 보기</a>
-          <a class="pg-btn pg-btn--outline" href="product_register.html">상품 더 등록하기</a>
+          <a class="pg-btn pg-btn--dark" href="{{ url_for('product_list') }}">목록으로</a>
+          <a class="pg-btn pg-btn--outline" href="{{ url_for('product_detail', product_id=product.id) }}">상품 상세 보기</a>
+          <a class="pg-btn pg-btn--outline" href="{{ url_for('product_register') }}">상품 더 등록하기</a>
         </div>
       </div>
     </main>
