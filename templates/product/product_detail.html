@@ -30,8 +30,8 @@
         </div>
 
         <div class="pg-crumb" role="navigation" aria-label="경로">
-          <a href="{{ url_for('products.index') }}">홈</a><span>›</span><a href="{{ url_for('products.index') }}#all-products">작품</a><span>›</span
-          ><a href="{{ url_for('products.index', q=product.category) }}">{{ product.category or '기타' }}</a>
+          <a href="{{ url_for('products.index') }}">홈</a><span>›</span><a href="{{ url_for('products.index') }}#all-products">작품</a
+          >{% if product.category %}<span>›</span><span>{{ product.category }}</span>{% endif %}
         </div>
 
         <!-- ===== 상단: 왼쪽 큰 사진 / 오른쪽 구매 정보 ===== -->

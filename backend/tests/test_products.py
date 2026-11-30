@@ -37,7 +37,6 @@ def valid_form(**overrides):
         "seller_id": "ewha_maker",
         "product_name": "코바늘 컵받침",
         "price": "7000",
-        "category": "패브릭",
         "address": "이화여자대학교 아산공학관",
         "address_detail": "1층 로비",
         "lat": "37.56653",
@@ -87,7 +86,7 @@ def test_list_paginates_and_searches(client):
 def test_register_form_renders(client):
     page = client.get("/products/new").get_data(as_text=True)
     assert 'enctype="multipart/form-data"' in page
-    assert 'name="category"' in page
+    assert 'name="category"' not in page  # 피그마에 없는 칸
     assert 'type="submit"' in page
 
 
@@ -131,7 +130,6 @@ def test_product_without_pin_or_commission(client, app):
     ("product_name", "", "제목을 입력해 주세요."),
     ("price", "-5", "0 이상의 숫자"),
     ("price", "99999999", "1,000만 원 이하"),
-    ("category", "무기", "카테고리를 골라 주세요."),
     ("seller_id", "a b", "판매자 ID는"),
     ("status", "중고", "상품 상태를 골라 주세요."),
     ("lat", "37.70", "캠퍼스 밖"),

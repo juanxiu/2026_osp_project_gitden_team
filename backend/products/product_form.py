@@ -4,7 +4,6 @@ import os
 import re
 import uuid
 
-CATEGORIES = ["키링", "파우치", "도자기", "문구", "액세서리", "패브릭", "기타"]
 STATUSES = ["새 상품", "거의 새 상품", "사용감 있음"]
 
 MAX_PRICE = 10_000_000
@@ -47,10 +46,6 @@ def validate_product(form, files):
         if price > MAX_PRICE:
             errors["price"] = "가격은 1,000만 원 이하로 입력해 주세요."
 
-    category = get("category")
-    if category not in CATEGORIES:
-        errors["category"] = "카테고리를 골라 주세요."
-
     address = get("address")
     if not address:
         errors["address"] = "거래 희망 장소를 입력하거나 지도에서 골라 주세요."
@@ -89,7 +84,6 @@ def validate_product(form, files):
         "seller_id": seller_id,
         "name": name,
         "price": price,
-        "category": category,
         "address": address,
         "address_detail": address_detail,
         "lat": lat,

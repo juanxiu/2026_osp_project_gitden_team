@@ -103,19 +103,6 @@
               </div>
 
               <div class="pg-field">
-                <label class="pg-label" for="category">카테고리 *</label>
-                <div class="pg-control">
-                  <select class="pg-select" id="category" name="category" required{{ invalid('category') }}>
-                    <option value="" disabled{% if not values.get('category') %} selected{% endif %}>카테고리를 골라 주세요.</option>
-                    {% for category in categories %}
-                    <option value="{{ category }}"{% if values.get('category') == category %} selected{% endif %}>{{ category }}</option>
-                    {% endfor %}
-                  </select>
-                  {{ field_error('category') }}
-                </div>
-              </div>
-
-              <div class="pg-field">
                 <label class="pg-label" for="address">거래 희망 장소 *</label>
                 <div class="pg-control">
                   <div class="pg-input-icon">

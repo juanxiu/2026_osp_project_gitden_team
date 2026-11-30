@@ -36,7 +36,6 @@
       if (Number(value) > 10000000) return "가격은 1,000만 원 이하로 입력해 주세요.";
       return "";
     },
-    category: (value) => (value ? "" : "카테고리를 골라 주세요."),
     address: (value) => (value ? "" : "거래 희망 장소를 입력하거나 지도에서 골라 주세요."),
     description: (value) => (value ? "" : "상품 설명을 입력해 주세요."),
     picture: () => checkFiles(Array.from(input.files)),

@@ -15,7 +15,7 @@ import os
 
 from flask import Blueprint, current_app, jsonify, redirect, render_template, request, url_for
 
-from .product_form import CATEGORIES, MAX_IMAGES, STATUSES, remove_pictures, save_pictures, validate_product
+from .product_form import MAX_IMAGES, STATUSES, remove_pictures, save_pictures, validate_product
 
 bp = Blueprint("products", __name__)
 
@@ -207,7 +207,6 @@ def _form_page(values=None, errors=None, status=200):
         "product/product_register.html",
         values=values or {"seller_id": "ewha_creator02", "status": STATUSES[0]},
         errors=errors or {},
-        categories=CATEGORIES,
         statuses=STATUSES,
         max_images=MAX_IMAGES,
     ), status
