@@ -34,11 +34,11 @@
 }
 
 .register-page .pg-select {
-  background-image: url("../images/product-register/select-chevron.svg");
+  background-image: url("../product/images/product-register/select-chevron.svg");
 }
 
 .register-page .pg-track {
-  background: url("../images/product-register/commission-off.svg") no-repeat;
+  background: url("../product/images/product-register/commission-off.svg") no-repeat;
 }
 
 .register-page .pg-track::after {

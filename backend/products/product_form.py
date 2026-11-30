@@ -11,7 +11,7 @@ MAX_IMAGES = 5
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 
-# static/product/js/trade-location-map.js의 캠퍼스 사각형과 같은 값
+# static/js/trade-location-map.js의 캠퍼스 사각형과 같은 값
 CAMPUS_SW = (37.5597, 126.9428)
 CAMPUS_NE = (37.5682, 126.9515)
 

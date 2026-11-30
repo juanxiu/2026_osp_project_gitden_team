@@ -29,10 +29,9 @@ backend/
 │   └── seed_products.py    #   예시 작품 데이터
 └── tests/test_products.py
 templates/product/          # product_list · product_register · product_detail · product_result · product_not_found · market_header
-static/product/
-├── css/                    # product · product-list · product-register · market-header
-├── js/                     # product-detail · product-register · trade-location-map
-└── images/                 # product_1~5 · product-list/ · product-register/
+static/css/                 # product · product-list · product-register · market-header
+static/js/                  # product-detail · product-register · product-back · trade-location-map
+static/product/images/      # product_1~5 · product-list/ · product-register/
 static/uploads/             # 올린 사진 (예전 프로젝트와 같은 위치, git 제외)
 ```
 

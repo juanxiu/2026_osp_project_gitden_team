@@ -4,10 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>상품 등록하기 | 깃든 마켓</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='product/css/product.css') }}" />
-    <link rel="stylesheet" href="{{ url_for('static', filename='product/css/market-header.css') }}" />
-    <link rel="stylesheet" href="{{ url_for('static', filename='product/css/product-register.css') }}" />
-    <script src="{{ url_for('static', filename='product/js/product-back.js') }}" defer></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/product.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/market-header.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/product-register.css') }}" />
+    <script src="{{ url_for('static', filename='js/product-back.js') }}" defer></script>
   </head>
   <body class="register-page">
     {% with current = "register" %}{% include "product/market_header.html" %}{% endwith %}
@@ -389,7 +389,7 @@
     </main>
     <!-- 카카오맵 SDK: appkey에 JavaScript 키를 넣는다. services는 주소 변환(Geocoder)용 -->
     <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey={{ kakao_key }}&libraries=services&autoload=false"></script>
-    <script src="{{ url_for('static', filename='product/js/trade-location-map.js') }}"></script>
-    <script src="{{ url_for('static', filename='product/js/product-register.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/trade-location-map.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/product-register.js') }}"></script>
   </body>
 </html>

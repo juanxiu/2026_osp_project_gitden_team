@@ -4,8 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{% if query %}‘{{ query }}’ 검색 결과{% else %}상품 목록{% endif %} | 깃든마켓</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='product/css/market-header.css') }}" />
-    <link rel="stylesheet" href="{{ url_for('static', filename='product/css/product-list.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/market-header.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/product-list.css') }}" />
   </head>
   <body class="catalog-page">
     {% with current = "list" %}{% include "product/market_header.html" %}{% endwith %}
