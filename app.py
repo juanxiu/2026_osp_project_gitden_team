@@ -1,29 +1,22 @@
-"""깃든마켓 Flask 서버
-
-    pip install flask firebase-admin
-    python app.py          # 저장소 맨 위 폴더에서 실행, http://127.0.0.1:5000
-
-Firebase 키: authentication/serviceAccountKey.json  (git에 올리지 않는다)
-기능별 라우트는 routes/ 폴더의 Blueprint로 나눈다. 팀원은 자기 파트 파일만 만들고 아래에서 등록한다.
-"""
-
 import os
-import secrets
 
 from flask import Flask, abort, send_from_directory
 
 from routes.commission import commission_bp
 from routes.roulette import roulette_bp
+from routes.auth import auth_bp
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
-app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024 
+
+app.config["SECRET_KEY"] = os.environ.get("FLASK_SECRET_KEY", "gitden-dev-key")
+app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 
 # 각 팀원은 routes/의 자기 담당 파일에서 작업한다.
 app.register_blueprint(roulette_bp)     # 오늘의 룰렛
 app.register_blueprint(commission_bp)   # 커미션 요청
+app.register_blueprint(auth_bp)
 
 # Flask 라우트 없이 정적 html로 남아 있는 화면과 그 파일들(assets/ 등)을 그대로 보내 줌
 TEAM_FILE_DIRS = {"assets", "images", "css"}
@@ -51,6 +44,5 @@ def team_file(filename):
         return send_from_directory(ROOT, filename)
     abort(404)
 
-
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=int(os.environ.get("PORT", "5000")), debug=True)
+    app.run(debug=True, port=int(os.environ.get("PORT", "5000")))

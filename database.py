@@ -20,7 +20,6 @@ def is_valid_key(key):
 
 class DBhandler:
     def __init__(self):
-        # Flask 디버그 모드에서 앱이 두 번 초기화되어도 오류가 나지 않게 한다.
         if not firebase_admin._apps:
             cred = credentials.Certificate(KEY_PATH)
             firebase_admin.initialize_app(cred, {"databaseURL": DB_URL})
@@ -110,3 +109,24 @@ class DBhandler:
     def get_commissions_by_seller(self, seller_id):
         return {key: value for key, value in self.get_commissions().items()
                 if isinstance(value, dict) and value.get("seller_id") == seller_id}
+    # ---------- 회원 (auth) ----------
+    def user_exists(self, user_id):
+        """ID가 이미 있으면 True"""
+        return self.db.child("user").child(user_id).get() is not None
+
+    def insert_user(self, user_id, pw_hash, email, phone):
+        """회원 저장: 이미 있는 ID면 False, 저장하면 True"""
+        if self.user_exists(user_id):
+            return False
+        user_info = {
+            "id": user_id,
+            "pw": pw_hash,
+            "email": email,
+            "phone": phone
+        }
+        self.db.child("user").child(user_id).set(user_info)
+        return True
+
+    def get_user(self, user_id):
+        """회원 정보 dict 반환, 없으면 None"""
+        return self.db.child("user").child(user_id).get()
