@@ -3,20 +3,11 @@
 
 팀 공통 database.py와 따로 둔 리뷰 전용 파일
 - 리뷰 저장 위치:   review/<push로 자동 생성된 ID>
-- 뽑기권 저장 위치: user/<아이디>/roulette_tickets   (룰렛 담당과 같이 쓰는 값)
 - 상품 정보 위치:   item/<상품 ID>                   (상품 담당이 저장한 값을 읽기만 함)
 """
-import os
 import re
 
-import firebase_admin
-from firebase_admin import credentials, db
-
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-KEY_PATH = os.path.join(BASE_DIR, "authentication", "serviceAccountKey.json")
-DB_URL = "https://opensw-f8acb-default-rtdb.firebaseio.com/"
-
-TICKET_FIELD = "roulette_tickets"
+from database import database_root
 
 # Firebase 키에 쓸 수 없는 글자: . $ # [ ] /
 _SAFE_KEY = re.compile(r"^[^.$#\[\]/]+$")
@@ -41,11 +32,7 @@ def is_safe_key(value):
 
 class ReviewDB:
     def __init__(self):
-        # 다른 팀원 파일(database.py)이 먼저 연결했어도 오류가 나지 않게 한 번만 연결
-        if not firebase_admin._apps:
-            cred = credentials.Certificate(KEY_PATH)
-            firebase_admin.initialize_app(cred, {"databaseURL": DB_URL})
-        self.root = db.reference()
+        self.root = database_root()
 
     # ---------- 리뷰 ----------
     def insert_review(self, data):
@@ -80,14 +67,6 @@ class ReviewDB:
             return False
         ref.set(True)
         return True
-
-    # ---------- 뽑기권 ----------
-    def give_ticket(self, user_id, amount=1):
-        """리뷰 미션 보상: 룰렛 뽑기권을 amount장 더함"""
-        if not is_safe_key(user_id):
-            return
-        ref = self.root.child("user").child(user_id).child(TICKET_FIELD)
-        ref.transaction(lambda current: (current or 0) + amount)
 
     # ---------- 상품 (읽기만) ----------
     def get_product(self, product_id):

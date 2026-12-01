@@ -1,19 +1,8 @@
-"""룰렛 파트 라우트
-
-| 주소                          | 함수   | 내용                                         |
-| ----------------------------- | ------ | -------------------------------------------- |
-| GET  /roulette                | page   | templates/roulette.html                       |
-| POST /api/roulette/spin       | spin   | 뽑기권 1장 차감 -> 서버에서 결과 추첨 -> JSON   |
-| GET  /templates/roulette.html | legacy | 예전 정적 주소 -> /roulette                    |
-
-로그인한 사용자 아이디는 session["id"] (로그인 파트가 넣는 값, 리뷰 파트와 같은 이름)
-뽑기권:  user/<아이디>/roulette_tickets (리뷰를 쓰면 리뷰 파트가 +1)
-아이템:  user/<아이디>/room_items/<id> (룰렛에서 당첨된 아이템)
-"""
+"""Flask 세션의 사용자별 룰렛 추첨과 방 배치."""
 
 import random
 
-from flask import Blueprint, jsonify, redirect, render_template, session, url_for
+from flask import Blueprint, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.routing import BuildError
 
 from database import DBhandler
@@ -40,7 +29,7 @@ def page_links():
         "home_url": url_or("/", "index"),
         "login_url": url_or("/templates/login.html", "auth.login"),
         "logout_url": url_or("/logout", "auth.logout"),
-        "review_list_url": url_or("/review_list.html", "reviews.reviews"),
+        "review_list_url": url_or("/review_list.html", "reviews.reviews", product="flower-keyring"),
     }
 
 
@@ -53,29 +42,71 @@ def page():
         tickets=DB.get_tickets(user_id) if user_id else 0,
     )
 
-# 로그인 확인 -> 뽑기권 차감 -> 추첨 -> 아이템 저장 -> 결과 응답
+
 @roulette_bp.route("/api/roulette/spin", methods=["POST"])
 def spin():
     user_id = session.get("id")
     if user_id is None:
         return jsonify({"error": "login_required", "message": "로그인이 필요해요."}), 401
 
-    if not DB.use_ticket(user_id):
-        return jsonify({"error": "no_ticket", "message": "뽑기권이 없어요.", "tickets": 0}), 400
-
     index = random.randrange(len(WHEEL))
     reward = WHEEL[index]
-    if reward:
-        DB.add_room_item(user_id, reward)
+    result = DB.draw(user_id, reward)
+    if result is None:
+        return jsonify({"error": "no_ticket", "message": "뽑기권이 없어요.", "tickets": 0}), 400
+    tickets, duplicate = result
 
     return jsonify({
         "index": index,
         "reward": reward,
         "rewardName": REWARD_NAMES.get(reward),
-        "tickets": DB.get_tickets(user_id),
+        "tickets": tickets,
+        "duplicate": duplicate,
     }), 200
 
 # 정적 주소(/templates/roulette.html)로 들어오면 /roulette 으로 이동
 @roulette_bp.route("/templates/roulette.html")
 def legacy():
     return redirect(url_for("roulette.page"))
+
+
+@roulette_bp.after_request
+def prevent_reward_cache(response):
+    response.cache_control.no_store = True
+    return response
+
+
+@roulette_bp.get("/room")
+def room():
+    user_id = session.get("id")
+    if user_id is None:
+        return redirect(url_for("auth.login"))
+    return render_template("character.html", user_id=user_id, room_state=DB.get_room_state(user_id))
+
+
+@roulette_bp.get("/templates/character.html")
+def legacy_room():
+    item = request.args.get("item")
+    return redirect(url_for("roulette.room", item=item if item in REWARD_NAMES else None))
+
+
+@roulette_bp.get("/api/room")
+def room_state():
+    user_id = session.get("id")
+    if user_id is None:
+        return jsonify(error="login_required"), 401
+    return jsonify(DB.get_room_state(user_id))
+
+
+@roulette_bp.put("/api/room/items/<item_id>")
+def place_item(item_id):
+    user_id = session.get("id")
+    if user_id is None:
+        return jsonify(error="login_required"), 401
+    payload = request.get_json(silent=True)
+    if item_id not in REWARD_NAMES or not isinstance(payload, dict) or type(payload.get("equipped")) is not bool:
+        return jsonify(error="invalid_placement"), 400
+    state = DB.set_room_placement(user_id, item_id, payload["equipped"])
+    if state is None:
+        return jsonify(error="not_owned"), 403
+    return jsonify(state)

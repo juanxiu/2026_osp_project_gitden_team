@@ -29,7 +29,7 @@ DB = ReviewDB()
 # 팀원 라우트 이름이 정해지면 여기만 바꾸기. 리뷰 화면 3개의 링크 모두 바뀜.
 LINKS = {
     "product_list": "/",
-    "product_detail": "/product_detail",  # ?product=<상품ID>가 뒤에 붙어요
+    "product_detail": "/templates/product_detail.html",  # ?product=<상품ID>가 뒤에 붙어요
     "login": "/login",
     "logout": "/logout",
     "roulette": "/roulette",
@@ -164,6 +164,19 @@ def not_found_page():
 def review_template_values():
     """리뷰 템플릿 어디서나 쓸 수 있는 값"""
     return {"links": LINKS, "login_user": current_user()}
+
+
+# 이전 상품 화면에서 쓰던 주소도 저장된 리뷰와 실제 작성 폼으로 연결한다.
+@reviews_bp.get("/review_list.html")
+@reviews_bp.get("/review_list_2.html")
+def legacy_list():
+    page = 2 if request.path == "/review_list_2.html" else 1
+    return redirect(url_for("reviews.reviews", product=request.args.get("product", "flower-keyring"), page=page))
+
+
+@reviews_bp.get("/review_write.html")
+def legacy_write():
+    return redirect(url_for("reviews.reg_review", product=request.args.get("product", "flower-keyring")))
 
 
 # ---------- 리뷰 목록 ----------
@@ -333,7 +346,6 @@ def submit_review():
         "img_paths": save_photos(photos),
         "created_at": datetime.now().isoformat(timespec="seconds"),
     })
-    DB.give_ticket(user_id)
 
     # 저장 후에는 다른 주소로 보내서(새로고침해도 다시 저장되지 않게) 완료 모달을 띄움.
     return redirect(url_for("reviews.reg_review", product=product_id, done=review_id) + "#review-done")

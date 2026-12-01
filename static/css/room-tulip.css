@@ -1,0 +1,17 @@
+.room-tulip {
+  aspect-ratio: 1;
+  /* The roulette illustration uses a 320px square. Background positions
+     are relative to the space left after sizing each SVG layer. */
+  background:
+    url("../images/roulette-results/tulip-sparkles.svg") 47.56% 29.49% / 51.76% auto no-repeat,
+    url("../images/roulette-results/tulip-flowerpot.svg") 50% 77.65% / 34.71% auto no-repeat,
+    url("../images/roulette-results/tulip-right-tulip.svg") 61.30% 29.24% / 17.36% auto no-repeat,
+    url("../images/roulette-results/tulip-left-tulip.svg") 39.54% 21.70% / 18.95% auto no-repeat,
+    url("../images/roulette-results/tulip-leaves.svg") 49.67% 54.69% / 37.93% auto no-repeat,
+    url("../images/roulette-results/tulip-tulip-stems.svg") 50.18% 49.36% / 18.53% auto no-repeat,
+    url("../images/roulette-results/tulip-ground-shadow.svg") 50.01% 85.13% / 44.71% auto no-repeat;
+}
+
+.room-tulip:not([hidden]) {
+  display: block;
+}

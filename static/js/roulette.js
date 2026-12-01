@@ -1,116 +1,79 @@
 (() => {
-  const spin = document.querySelector(".roulette-button");
-  const hint= document.querySelector('.roulette-hint');
-  const originalButtonText = spin.textContent;
-  const originalHintText = hint.textContent;
-  const wheelImage = document.querySelector("#rouletteWheel");
+  // A restored page may belong to a previous session or show a spent ticket.
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) location.reload();
+  });
 
+  const spin = document.querySelector("[data-spin-url]");
+  if (!spin) return;
+
+  const hint = document.querySelector("#roulette-hint");
+  const wheelImage = document.querySelector("#rouletteWheel");
   const result = document.querySelector("#roulette-result");
   const heading = document.querySelector("#roulette-result-title");
   const message = document.querySelector("#roulette-result-message");
   const illustrations = result.querySelectorAll("[data-result-art]");
   const ticketCount = document.querySelector("#ticketCount");
+  const resultCount = document.querySelector("#roulette-result-balance strong");
+  const roomLink = document.querySelector("#roulette-room-link");
+  const roomUrl = new URL(roomLink.href);
+  const slice = 360 / 6;
+  let rotation = 0;
 
-  // backend/roulette/routes.py 의 WHEEL 과 칸 순서가 같아야 한다. (서버가 칸 번호 index 를 돌려줌)
-  const wheel = ["튤립 화분", null, "포근방석", null, "햇살창문", null];
-  const artByReward = {"튤립 화분": "tulip", "포근방석": "cushion", "햇살창문": "window"};
-  const SLICE = 360 / wheel.length; 
-  let rotation = 0; 
-  let needLogin = false;
-
-  /* 룰렛 회전 함수 */
-  function startSpinning() {
-    spin.disabled = true;
-    spin.textContent = '룰렛이 돌아가고 있어요...';
-    hint.textContent = '잠시만 기다려 주세요. 곧 결과가 나와요!';
-  }
-  function stopSpinning() {
-    spin.disabled = false;
-    spin.textContent = originalButtonText;
-    hint.textContent = originalHintText;
+  async function rotateTo(index) {
+    const target = (360 - index * slice) % 360;
+    const jitter = (Math.random() - 0.5) * 40;
+    const advance = (target + jitter - rotation % 360 + 360) % 360;
+    rotation += 360 * 3 + advance;
+    wheelImage.style.transform = `rotate(${rotation}deg)`;
+    await Promise.allSettled(wheelImage.getAnimations().map(animation => animation.finished));
   }
 
-  /* 남은 뽑기권 숫자 바꾸기 */
-  function updateTicketCount(count) {
-    ticketCount.textContent = count;
-  }
-
-  /* 결과 팝업 함수 */
-  function showResult(reward) {  
-    const illustration = reward ? artByReward[reward] : "miss";
-    heading.textContent = reward ? `아이템 ‘${reward}’에 당첨됐어요!` : "아쉽게도 꽝이에요";
-    message.textContent = reward
-      ? "캐릭터 꾸미기에 사용할 수 있는 아이템이에요."
-      : "다음 도전에서 새로운 행운을 만나보세요.";
-    for (const figure of illustrations) {
-      figure.hidden = figure.dataset.resultArt !== illustration;
+  function showResult(data) {
+    heading.textContent = data.reward ? `아이템 ‘${data.rewardName}’에 당첨됐어요!` : "아쉽게도 꽝이에요";
+    message.textContent = "다음 도전에서 새로운 행운을 만나보세요.";
+    roomLink.hidden = !data.reward;
+    if (data.reward) {
+      message.textContent = data.duplicate
+        ? "이미 보유한 아이템이에요. 내 방에서 배치할 수 있어요."
+        : "내 아이템에 보관했어요. 내 방에 배치해 보세요.";
+      roomUrl.searchParams.set("item", data.reward);
+      roomLink.href = roomUrl.href;
     }
+    for (const figure of illustrations) {
+      figure.hidden = figure.dataset.resultArt !== (data.reward || "miss");
+    }
+    resultCount.textContent = data.tickets;
     result.showModal();
   }
-
-  /* 뽑기권 체크 팝업 함수 */
-  function showNoTicket() {
-    heading.textContent = "뽑기권이 없어요";
-    message.textContent = "리뷰를 작성하면 뽑기권을 받을 수 있어요!";
-    for (const figure of illustrations) {
-      figure.hidden = true; 
-    }
-    result.showModal();
-  }
-
-  /* 로그인 체크 팝업 함수 */
-  function showLoginRequired() {
-    heading.textContent = "로그인이 필요해요";
-    message.textContent = "로그인을 필요로 하는 활동입니다.";
-    for (const figure of illustrations) {
-      figure.hidden = true;
-    }
-    needLogin = true;
-    result.showModal();
-  }
-
-
-  result.addEventListener("close", () => {
-    stopSpinning();
-
-    if (needLogin) {
-      needLogin = false;
-      location.href = spin.dataset.loginUrl;   // 템플릿의 data-login-url (로그인 화면)
-    }
-  });
 
   spin.addEventListener("click", async () => {
-    /* 서버에 요청 -> (서버) 로그인 확인, 뽑기권 차감, 결과 뽑기 -> 회전 -> 결과 팝업 */
+    if (spin.disabled || result.open) return;
     spin.disabled = true;
-    let response, data;
+    spin.textContent = "룰렛이 돌아가고 있어요…";
+    hint.textContent = "잠시만 기다려 주세요. 곧 결과가 나와요!";
     try {
-      response = await fetch(spin.dataset.spinUrl, { method: "POST" });   // /api/roulette/spin
-      data = await response.json();
-    } catch (error) {
-      console.error(error);
-      spin.disabled = false;
-      alert("잠시 후 다시 시도해 주세요.");
-      return;
+      const response = await fetch(spin.dataset.spinUrl, { method: "POST" });
+      if (response.status === 401) {
+        location.assign(spin.dataset.loginUrl);
+        return;
+      }
+      const data = await response.json();
+      if (response.ok) {
+        ticketCount.textContent = data.tickets;
+        await rotateTo(data.index);
+        showResult(data);
+      } else if (data.error === "no_ticket") {
+        ticketCount.textContent = "0";
+      } else {
+        throw new Error("Spin failed");
+      }
+      spin.disabled = Number(ticketCount.textContent) <= 0;
+      hint.textContent = spin.disabled ? "뽑기권을 모두 사용했어요." : "한 번 돌릴 때 뽑기권 1장을 사용해요.";
+    } catch {
+      hint.textContent = "추첨 결과를 확인하지 못했어요. 새로고침해서 남은 뽑기권을 확인해 주세요.";
+    } finally {
+      spin.textContent = "룰렛 돌리기";
     }
-
-    if (response.status === 401) { showLoginRequired(); return; }
-    if (response.status === 400) { updateTicketCount(data.tickets ?? 0); showNoTicket(); return; }
-
-    updateTicketCount(data.tickets);
-    startSpinning();
-
-    const index = data.index;          // 서버가 뽑은 칸 번호
-    const reward = wheel[index];
-
-    const target = (360 - index * SLICE) % 360; 
-    const jitter = (Math.random() - 0.5) * 40;
-    const current = rotation % 360;
-    let delta = target + jitter - current;
-    if (delta < 0) delta += 360;
-    rotation += 360 * 3 + delta;
-
-    wheelImage.style.transform = `rotate(${rotation}deg)`;
-    wheelImage.addEventListener("transitionend", () => showResult(reward), { once: true });
   });
-
 })();
