@@ -8,48 +8,47 @@
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"
     />
-    <link rel="stylesheet" href="commission_request.css" />
-    <link rel="stylesheet" href="static/css/preview-dialog.css" />
-    <script src="static/js/product-preview.js" defer></script>
-    <script src="static/js/commission-preview.js" defer></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/commission_request.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/preview-dialog.css') }}" />
+    <script src="{{ url_for('static', filename='js/commission.js') }}" defer></script>
   </head>
-  <body data-product-page="commission">
-    <!-- 공통 헤더 (로그인 후) -->
+  <body>
+    <!-- 공통 헤더 -->
     <header class="site-header">
       <div class="header-top">
-        <div class="header-brand"><a class="logo" href="#">깃든마켓</a></div>
-        <form class="header-search" role="search">
+        <div class="header-brand"><a class="logo" href="{{ home_url }}">깃든마켓</a></div>
+        <form class="header-search" role="search" action="{{ home_url }}">
           <input
             type="search"
             placeholder="머그가 필요한 순간"
             aria-label="작품 검색"
           />
           <button type="submit" aria-label="검색">
-            <img src="assets/search.svg" width="20" height="20" alt="" />
+            <img src="/assets/search.svg" width="20" height="20" alt="" />
           </button>
         </form>
         <a class="header-trending" href="#">
           <span class="header-trending__rank">2</span>
           <span class="header-trending__word">뜨개 키링</span>
-          <img src="assets/chevron-down.svg" width="16" height="16" alt="" />
+          <img src="/assets/chevron-down.svg" width="16" height="16" alt="" />
         </a>
         <nav class="header-account" aria-label="계정">
           <div class="header-shortcuts">
             <a class="nav-icon-link" href="#"
               ><img
-                src="assets/heart.svg"
+                src="/assets/heart.svg"
                 width="24"
                 height="24"
                 alt=""
               />관심</a
             >
             <a class="nav-icon-link" href="#"
-              ><img src="assets/user.svg" width="24" height="24" alt="" />내
+              ><img src="/assets/user.svg" width="24" height="24" alt="" />내
               정보</a
             >
             <a class="nav-icon-link" href="#"
               ><img
-                src="assets/cart.svg"
+                src="/assets/cart.svg"
                 width="24"
                 height="24"
                 alt=""
@@ -57,19 +56,25 @@
             >
           </div>
           <span class="divider-vertical"></span>
-          <a class="header-login" href="templates/login.html">로그아웃</a>
+          {% if logged_in %}
+          <span class="header-user">{{ session['id'] }}님</span>
+          <a class="header-login" href="{{ logout_url }}">로그아웃</a>
+          {% else %}
+          <a class="header-login" href="{{ login_url }}">로그인</a>
+          {% endif %}
         </nav>
       </div>
       <nav class="header-bottom" aria-label="작품 탐색">
-        <a class="header-category" href="#"
-          ><img src="assets/grid.svg" width="18" height="18" alt="" />전체
+        <a class="header-category" href="{{ home_url }}#collections"
+          ><img src="/assets/grid.svg" width="18" height="18" alt="" />전체
           카테고리</a
         >
         <span class="divider-vertical"></span>
         <div class="header-menu">
-          <a href="#">추천 작품</a>
-          <a href="#">주제별 모음</a>
-          <a href="#">아티클</a>
+          <a href="{{ home_url }}#featured">추천 작품</a>
+          <a href="{{ home_url }}#collections">주제별 모음</a>
+          <a href="{{ home_url }}#article">아티클</a>
+          <a class="header-menu-roulette" href="{{ url_for('roulette.page') }}">오늘의 룰렛</a>
         </div>
       </nav>
     </header>
@@ -79,16 +84,15 @@
       <section class="product">
         <h2 class="product-title">구매할 작품</h2>
         <div class="product-card">
-          <a href="templates/product_detail.html?product=linen" data-product-link
-            ><img src="images/linen_pouch.png" alt="린넨 스트링 파우치" data-product-image
+          <a href="{{ product.detail_url }}"
+            ><img src="{{ product.image_url }}" alt="{{ product.name }}"
           /></a>
           <div class="product-info">
-            <p class="seller" data-product-field="handle">@linen_sori</p>
+            <p class="seller">@{{ product.seller_id }}</p>
             <p class="name">
-              <a href="templates/product_detail.html?product=linen" data-product-link data-product-field="name">린넨 스트링 파우치</a>
+              <a href="{{ product.detail_url }}">{{ product.name }}</a>
             </p>
-            <p class="price" data-product-field="price">16,000원</p>
-            <p class="qty">2개</p>
+            <p class="price">{{ product.price_text }}</p>
           </div>
         </div>
       </section>
@@ -96,7 +100,7 @@
       <!-- 오른쪽: 요청 폼 -->
       <section class="request">
         <h1 class="form-title">
-          <strong data-product-field="handle">@linen_sori</strong> 님에게 요청사항 남기기
+          <strong>@{{ product.seller_id }}</strong> 님에게 요청사항 남기기
         </h1>
 
         <p class="notice">
@@ -106,10 +110,13 @@
 
         <form
           class="request-form"
-          action="#"
+          action="{{ url_for('commission.create', name=product.name) }}"
           method="post"
           enctype="multipart/form-data"
+          data-logged-in="{{ 'true' if logged_in else 'false' }}"
+          data-login-url="{{ login_url }}"
         >
+          {% if errors.form %}<p class="request-error" role="alert" style="font-weight:700">{{ errors.form }}</p>{% endif %}
           <div class="field">
             <label for="request-text"
               >1. 요청사항을 작성해주세요.
@@ -120,7 +127,8 @@
               name="request_text"
               required
               placeholder="예) 연한 베이지 색으로, 손바닥만 한 크기로 떠 주세요"
-            ></textarea>
+            >{{ message }}</textarea>
+            {% if errors.request_text %}<p class="request-error" role="alert">{{ errors.request_text }}</p>{% endif %}
           </div>
 
           <div class="field">
@@ -157,8 +165,9 @@
               </svg>
               <span>이미지 추가</span>
             </label>
-            <p class="hint">최대 3장까지 올릴 수 있어요.</p>
-            <p class="request-error" role="alert"></p>
+            <p class="hint">최대 {{ max_images }}장까지 올릴 수 있어요.</p>
+            <ul class="upload-preview" aria-label="선택한 참고 이미지"></ul>
+            <p class="request-error" role="alert" data-image-error>{{ errors.ref_images or "" }}</p>
           </div>
 
           <button type="submit" class="submit" aria-haspopup="dialog">요청 저장하기</button>
@@ -166,19 +175,26 @@
       </section>
     </main>
 
-    <dialog class="preview-dialog" id="commission-confirmation" aria-labelledby="commission-confirmation-title">
+    <dialog class="preview-dialog" id="commission-confirmation" data-completed="{{ 'true' if completed else 'false' }}" aria-labelledby="commission-confirmation-title">
       <h2 id="commission-confirmation-title">커미션 요청 저장 완료</h2>
-      <p><strong data-product-field="name">린넨 스트링 파우치</strong>에 남긴 요청이에요.</p>
-      <p class="commission-request-preview"></p>
+      <p><strong>{{ product.name }}</strong>에 남긴 요청이에요.</p>
+      {% if saved_message %}<p class="commission-request-preview">{{ saved_message }}</p>{% endif %}
       <form class="preview-dialog-actions" method="dialog">
-        <a class="preview-dialog-button" href="templates/product_detail.html?product=linen" data-product-link>상품 상세로</a>
+        <a class="preview-dialog-button" href="{{ product.detail_url }}">상품 상세로</a>
         <button class="preview-dialog-button preview-dialog-primary" autofocus>확인</button>
+      </form>
+    </dialog>
+    <dialog class="preview-dialog" id="login-required" aria-labelledby="login-required-title">
+      <h2 id="login-required-title">로그인이 필요해요</h2>
+      <p>요청을 저장하려면 로그인해 주세요.</p>
+      <form class="preview-dialog-actions" method="dialog">
+        <button class="preview-dialog-button preview-dialog-primary" autofocus>로그인하러 가기</button>
       </form>
     </dialog>
 
     <footer class="site-footer">
       <span>깃든마켓</span>
-      <a href="review_list.html">리뷰 모아보기 ↗</a>
+      <a href="{{ review_list_url }}">리뷰 모아보기 ↗</a>
     </footer>
   </body>
 </html>
