@@ -1,12 +1,14 @@
 (() => {
-  const room = window.GitdenRoom;
+  let room = JSON.parse(document.querySelector("#room-state").textContent);
+  let saving = false;
   const stage = document.querySelector("[data-room-stage]");
   const sceneDescription = stage.getAttribute("aria-label") || "캐릭터의 방";
   const notice = document.querySelector("[data-room-notice]");
   const ownedCount = document.querySelector("[data-owned-count]");
   const newItemId = new URLSearchParams(location.search).get("item");
-  const controls = room.items.map(({ id, name }) => {
-    const card = document.querySelector(`[data-item-card="${id}"]`);
+  const controls = Array.from(document.querySelectorAll("[data-item-card]"), (card) => {
+    const id = card.dataset.itemCard;
+    const name = card.querySelector("h3").textContent;
     return {
       id,
       name,
@@ -18,7 +20,7 @@
   });
 
   function render() {
-    const { owned, equipped } = room.read();
+    const { owned, equipped } = room;
     const placedNames = [];
     ownedCount.textContent = String(owned.length);
 
@@ -31,7 +33,7 @@
       decoration.toggleAttribute("hidden", !isEquipped);
       if (isEquipped) placedNames.push(name);
 
-      button.disabled = !isOwned;
+      button.disabled = saving || !isOwned;
       if (isOwned) {
         status.textContent = isEquipped ? "배치 중" : "보유 중";
         button.textContent = isEquipped ? "치우기" : "배치하기";
@@ -51,23 +53,36 @@
     stage.setAttribute("aria-label", `${sceneDescription} ${details}`);
   }
 
-  for (const { id, name, button } of controls) {
-    button.addEventListener("click", () => {
-      const { owned, equipped } = room.read();
-      if (!owned.includes(id)) {
-        render();
-        return;
-      }
-      const placing = !equipped.includes(id);
-      const saved = room.setEquipped(id, placing);
+  for (const { id, name, card, button } of controls) {
+    button.addEventListener("click", async () => {
+      if (saving || !room.owned.includes(id)) return;
+      const placing = !room.equipped.includes(id);
+      saving = true;
       render();
-      notice.textContent = saved
-        ? `${name} ${placing ? "배치 완료" : "치우기 완료"}`
-        : "방 배치를 저장하지 못했어요.";
+      try {
+        const response = await fetch(card.dataset.placeUrl, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ equipped: placing }),
+        });
+        if (response.status === 401) {
+          location.assign(document.querySelector("[data-login-url]").dataset.loginUrl);
+          return;
+        }
+        if (!response.ok) throw new Error("Room update failed");
+        room = await response.json();
+        notice.textContent = `${name} ${placing ? "배치 완료" : "치우기 완료"}`;
+      } catch {
+        notice.textContent = "방 배치를 확인하지 못했어요. 다시 시도해 주세요.";
+      } finally {
+        saving = false;
+        render();
+      }
     });
   }
 
   render();
-  window.addEventListener("pageshow", render);
-  window.addEventListener("storage", render);
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) location.reload();
+  });
 })();

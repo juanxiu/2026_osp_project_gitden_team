@@ -6,8 +6,7 @@
     <title>상품 목록 | 깃든마켓</title>
     <link rel="stylesheet" href="static/css/market-header.css" />
     <link rel="stylesheet" href="static/css/product-list.css" />
-    <script src="static/js/account-store.js" defer></script>
-    <script src="static/js/account-nav.js" defer></script>
+    <script src="static/js/catalog-account.js" defer></script>
     <script src="static/js/signup-gift-banner.js" defer></script>
   </head>
   <body class="catalog-page">
@@ -26,8 +25,9 @@
           <span class="market-shortcut"><img src="assets/heart.svg" alt="" />관심</span>
           <span class="market-shortcut"><img src="assets/user.svg" alt="" />내 정보</span>
           <span class="market-shortcut"><img src="assets/cart.svg" alt="" />장바구니</span>
-          <a href="templates/character.html">내 방</a>
-          <a class="market-sign-in" href="templates/login.html" data-account-nav>로그인</a>
+          <a href="/room">내 방</a>
+          <span id="catalog-member" hidden></span>
+          <a class="market-sign-in" id="catalog-account-link" href="/login">로그인</a>
         </nav>
       </div>
       <nav class="catalog-nav" aria-label="작품 탐색">
@@ -35,15 +35,15 @@
         <a href="#featured" aria-current="page">추천 작품</a>
         <a href="#collections">주제별 모음</a>
         <a href="#article">아티클</a>
-        <a href="templates/roulette.html">오늘의 룰렛</a>
+        <a href="/roulette">오늘의 룰렛</a>
         <a class="catalog-register" href="templates/product_register.html">상품 등록</a>
       </nav>
     </header>
     <main>
       <h1 class="catalog-visually-hidden">상품 목록</h1>
-      <section class="catalog-container signup-gift" aria-labelledby="signup-gift-title" hidden>
+      <section class="catalog-container signup-gift" aria-labelledby="signup-gift-title" data-show-gift="{{ 'yes' if show_signup_gift else 'no' }}" hidden>
         <h2 id="signup-gift-title">가입 선물로 뽑기권 3장을 받았어요</h2>
-        <a href="templates/roulette.html">룰렛 돌리기</a>
+        <a href="/roulette">룰렛 돌리기</a>
       </section>
       <section class="catalog-banners" aria-label="이달의 기획">
         <div class="catalog-banner catalog-banner--coupon">

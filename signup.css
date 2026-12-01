@@ -117,16 +117,6 @@ img {
   line-height: 20px;
 }
 
-#id-feedback:empty,
-.auth-feedback:empty {
-  display: none;
-}
-
-.auth-feedback:not(:empty) {
-  color: var(--color-required);
-  font-size: 14px;
-}
-
 .input {
   width: 100%;
   height: 48px;

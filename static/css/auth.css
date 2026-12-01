@@ -1,0 +1,258 @@
+/* ---------- 로그인·회원가입 공통 ---------- */
+:root {
+  --color-ink: #191919;
+  --color-muted: #595959;
+  --color-quiet: #6b6b66;
+  --color-line: #e4e4e1;
+  --color-control-border: #767671;
+  --color-active: #f3f3f1;
+  --color-canvas: #ffffff;
+  --color-required: #b42318;
+  --color-valid: #0f6b4f;
+  --radius-control: 4px;
+  --auth-width: 520px;
+  --font: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+p,
+h1 {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+img {
+  display: block;
+}
+
+/* ---------- 페이지 틀 ---------- */
+.auth-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 40px 16px 120px;
+}
+
+.auth {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  width: var(--auth-width);
+  max-width: 100%;
+}
+
+/* ---------- 로고 영역 ---------- */
+.auth-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  text-align: center;
+}
+
+.auth-brand__logo {
+  font-size: 36px;
+  font-weight: 900;
+  line-height: 64px;
+  letter-spacing: -2.5px;
+}
+
+.auth-brand__desc {
+  color: var(--color-muted);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+/* ---------- 구분 제목 ---------- */
+.auth-heading {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+.auth-heading::before,
+.auth-heading::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--color-ink);
+}
+
+/* ---------- 폼 ---------- */
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.auth-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field__label {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.field__required {
+  color: var(--color-required);
+}
+
+.field__helper {
+  color: var(--color-quiet);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.field__helper--error {
+  color: var(--color-required);
+}
+
+.field__helper--valid {
+  color: var(--color-valid);
+}
+
+.field__helper[hidden] {
+  display: none;
+}
+
+/* ---------- 입력창 ---------- */
+.input {
+  width: 100%;
+  height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-canvas);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.input::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 1px;
+}
+
+.input--error {
+  border-color: var(--color-required);
+}
+
+.input--error:focus-visible {
+  outline-color: var(--color-required);
+}
+
+/* ---------- 비밀번호 보기/숨기기 ---------- */
+.input-with-icon {
+  position: relative;
+}
+
+.input-with-icon .input {
+  padding-right: 52px;
+}
+
+.pw-toggle {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.pw-toggle:hover {
+  background: var(--color-active);
+}
+
+.pw-toggle:focus-visible {
+  outline: 2px solid var(--color-ink);
+}
+
+/* ---------- 제출 버튼 + 화면 전환 안내 ---------- */
+.auth-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 8px;
+}
+
+.btn-submit {
+  width: 100%;
+  height: 52px;
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-control);
+  background: var(--color-canvas);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+  cursor: pointer;
+}
+
+.btn-submit:hover {
+  background: var(--color-active);
+}
+
+.auth-switch {
+  color: var(--color-muted);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: center;
+}
+
+.auth-switch a {
+  color: var(--color-ink);
+  text-decoration: underline;
+}

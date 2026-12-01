@@ -10,6 +10,7 @@
       image: "product_1.jpeg",
       description: "코바늘로 정성껏 뜬 데이지 꽃 키링이에요. 크기는 약 6cm예요.",
       reviewCount: 6,
+      commission: true,
     },
     linen: {
       name: "린넨 스트링 파우치",
@@ -18,6 +19,7 @@
       category: "파우치",
       image: "product-list/linen.png",
       description: "열쇠와 이어폰처럼 작은 물건을 한곳에 모아 담는 린넨 파우치예요. 끈을 당겨 닫을 수 있어요.",
+      commission: true,
     },
     vase: {
       name: "백유 미니 화병",
@@ -26,6 +28,7 @@
       category: "도자기",
       image: "product-list/vase.png",
       description: "책상이나 선반에 꽃 한 송이를 꽂아 두기 좋은 작은 화병이에요.",
+      commission: false,
     },
     bookmark: {
       name: "책장 그림 책갈피",
@@ -34,6 +37,7 @@
       category: "문구",
       image: "product-list/bookmark.png",
       description: "책장 그림을 담은 종이 책갈피예요. 읽던 페이지에 끼워 두세요.",
+      commission: true,
     },
     postcard: {
       name: "식물 드로잉 엽서",
@@ -42,6 +46,7 @@
       category: "문구",
       image: "product-list/postcard.png",
       description: "잎맥과 줄기를 가는 선으로 그린 엽서예요. 뒷면에 짧은 안부를 적어 보세요.",
+      commission: true,
     },
     sunflower: {
       name: "뜨개 해바라기 키링",
@@ -50,6 +55,7 @@
       category: "키링",
       image: "product-list/sunflower.png",
       description: "뜨개로 만든 해바라기 키링이에요. 가방이나 열쇠에 달아 사용할 수 있어요.",
+      commission: true,
     },
     beads: {
       name: "청록 비즈 팔찌",
@@ -58,6 +64,7 @@
       category: "액세서리",
       image: "product-list/beads.png",
       description: "청록색 비즈를 엮은 팔찌예요. 비즈마다 색과 무늬가 조금씩 달라요.",
+      commission: true,
     },
   };
 
@@ -69,6 +76,7 @@
   }
 
   const product = products[productId];
+  window.currentProduct = { id: productId, ...product };
   const reviewCount = product.reviewCount ?? 0;
   const fields = {
     ...product,

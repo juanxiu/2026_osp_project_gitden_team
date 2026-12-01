@@ -157,6 +157,13 @@ img {
   font-weight: 500;
   line-height: 20px;
 }
+.header-menu a:hover {
+  color: var(--text);
+}
+.header-menu .header-menu-roulette {
+  color: var(--text);
+  font-weight: 700;
+}
 
 /* ---------- 본문: 가운데 정렬된 2단 ---------- */
 .commission {
@@ -327,6 +334,26 @@ textarea::placeholder {
   background: var(--box-bg);
 }
 
+/* ---------- 선택한 참고 이미지 미리보기 ---------- */
+.upload-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.upload-preview:empty {
+  display: none;
+}
+.upload-preview img {
+  width: 72px;
+  height: 72px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  object-fit: cover;
+}
+
 /* ---------- 푸터 ---------- */
 .site-footer {
   max-width: 1280px;
@@ -369,4 +396,25 @@ textarea::placeholder {
   text-align: left;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* 로그인했을 때 헤더에 보이는 아이디 (Flask에서 session['id']로 채움) */
+.header-user {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+}
+/* 아이디가 추가돼도 헤더 글자가 줄바꿈되지 않게 */
+.header-trending,
+.header-login {
+  white-space: nowrap;
+}
+.header-brand {
+  flex-shrink: 1;
+  min-width: 160px;
+}
+.header-search {
+  flex-shrink: 1;
+  min-width: 280px;
 }
