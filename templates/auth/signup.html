@@ -1,0 +1,176 @@
+{% extends "auth/auth_base.html" %}
+
+{% block title %}회원가입 | 깃든마켓{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/signup.css') }}" />
+{% endblock %}
+
+{% block content %}
+{% set errors = errors or {} %}
+{% set form = form or {} %}
+<div class="auth-main">
+  <section class="auth" aria-labelledby="signup-title">
+    <div class="auth-brand">
+      <a class="auth-brand__logo" href="{{ url_for('index') }}">깃든마켓</a>
+      <p class="auth-brand__desc">대학생 창작자의 작품을 만나는 곳</p>
+    </div>
+    <h1 class="auth-heading" id="signup-title">깃든마켓 회원가입</h1>
+    <form
+      class="auth-form signup-form"
+      action="{{ url_for('auth.signup') }}"
+      method="post"
+      novalidate
+      data-check-url="{{ url_for('auth.check_id') }}"
+      data-id-verified="{{ 'true' if form.get('id') and not errors.id else 'false' }}"
+    >
+      <div class="auth-fields">
+        <div class="field">
+          <label class="field__label" for="user-id"
+            >아이디 <span class="field__required">*</span></label
+          >
+          <div class="field__row">
+            <input
+              class="input{% if errors.id %} input--error{% endif %}"
+              id="user-id"
+              name="id"
+              type="text"
+              value="{{ form.get('id', '') }}"
+              placeholder="아이디를 입력해 주세요"
+              autocomplete="username"
+              aria-describedby="id-message"
+              {% if errors.id %}aria-invalid="true"{% endif %}
+            />
+            <button class="btn-check" type="button">중복확인</button>
+          </div>
+          <p
+            class="field__helper{% if errors.id %} field__helper--error{% endif %}"
+            id="id-message"
+            aria-live="polite"
+            data-default="영문·숫자·밑줄 4~20자"
+          >{{ errors.id or "영문·숫자·밑줄 4~20자" }}</p>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="user-pw"
+            >비밀번호 <span class="field__required">*</span></label
+          >
+          <div class="input-with-icon">
+            <input
+              class="input{% if errors.pw %} input--error{% endif %}"
+              id="user-pw"
+              name="pw"
+              type="password"
+              placeholder="비밀번호 (15~64자)"
+              autocomplete="new-password"
+              aria-describedby="pw-message"
+              {% if errors.pw %}aria-invalid="true"{% endif %}
+            />
+            <button
+              class="pw-toggle"
+              type="button"
+              aria-label="비밀번호 보기"
+              aria-pressed="false"
+              aria-controls="user-pw"
+              data-icon-show="{{ url_for('static', filename='icons/eye.svg') }}"
+              data-icon-hide="{{ url_for('static', filename='icons/eye-off.svg') }}"
+            >
+              <img src="{{ url_for('static', filename='icons/eye-off.svg') }}" width="20" height="20" alt="" />
+            </button>
+          </div>
+          <p
+            class="field__helper field__helper--error"
+            id="pw-message"
+            aria-live="polite"
+            {% if not errors.pw %}hidden{% endif %}
+          >{{ errors.pw or "" }}</p>
+          <div class="input-with-icon">
+            <input
+              class="input{% if errors.pw_confirm %} input--error{% endif %}"
+              id="user-pw-confirm"
+              name="pw_confirm"
+              type="password"
+              placeholder="비밀번호 확인"
+              aria-label="비밀번호 확인"
+              autocomplete="new-password"
+              aria-describedby="pw-confirm-message"
+              {% if errors.pw_confirm %}aria-invalid="true"{% endif %}
+            />
+            <button
+              class="pw-toggle"
+              type="button"
+              aria-label="비밀번호 보기"
+              aria-pressed="false"
+              aria-controls="user-pw-confirm"
+              data-icon-show="{{ url_for('static', filename='icons/eye.svg') }}"
+              data-icon-hide="{{ url_for('static', filename='icons/eye-off.svg') }}"
+            >
+              <img src="{{ url_for('static', filename='icons/eye-off.svg') }}" width="20" height="20" alt="" />
+            </button>
+          </div>
+          <p
+            class="field__helper field__helper--error"
+            id="pw-confirm-message"
+            aria-live="polite"
+            {% if not errors.pw_confirm %}hidden{% endif %}
+          >{{ errors.pw_confirm or "" }}</p>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="user-email"
+            >이메일 <span class="field__required">*</span></label
+          >
+          <input
+            class="input{% if errors.email %} input--error{% endif %}"
+            id="user-email"
+            name="email"
+            type="email"
+            value="{{ form.get('email', '') }}"
+            placeholder="이메일을 입력해 주세요"
+            autocomplete="email"
+            aria-describedby="email-message"
+            {% if errors.email %}aria-invalid="true"{% endif %}
+          />
+          <p
+            class="field__helper{% if errors.email %} field__helper--error{% endif %}"
+            id="email-message"
+          >{{ errors.email or "인증 및 비밀번호 찾기에 사용됩니다" }}</p>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="user-phone">전화번호 (선택)</label>
+          <input
+            class="input{% if errors.phone %} input--error{% endif %}"
+            id="user-phone"
+            name="phone"
+            type="tel"
+            inputmode="numeric"
+            value="{{ form.get('phone', '') }}"
+            placeholder="'-' 없이 숫자만 입력해 주세요"
+            autocomplete="tel"
+            aria-describedby="phone-message"
+            {% if errors.phone %}aria-invalid="true"{% endif %}
+          />
+          <p
+            class="field__helper field__helper--error"
+            id="phone-message"
+            {% if not errors.phone %}hidden{% endif %}
+          >{{ errors.phone or "" }}</p>
+        </div>
+      </div>
+
+      <div class="auth-actions">
+        <button class="btn-submit" type="submit">회원가입하기</button>
+        <p class="auth-switch">
+          이미 계정이 있으신가요? <a href="{{ url_for('auth.login') }}">로그인</a>
+        </p>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/password-toggle.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/signup.js') }}" defer></script>
+{% endblock %}

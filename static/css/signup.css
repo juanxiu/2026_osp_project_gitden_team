@@ -1,0 +1,29 @@
+/* ---------- 회원가입 전용: 아이디 + 중복확인 ---------- */
+.field__row {
+  display: flex;
+  gap: 8px;
+}
+
+.field__row .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.btn-check {
+  flex-shrink: 0;
+  width: 96px;
+  height: 48px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-active);
+  color: var(--color-muted);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.btn-check:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
