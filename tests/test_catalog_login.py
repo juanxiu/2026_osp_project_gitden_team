@@ -63,6 +63,11 @@ class CatalogLoginTests(unittest.TestCase):
         signup = self.client.get("/signup").get_data(as_text=True)
         self.assertIn('action="/signup"', signup)
 
+    def test_old_review_links_open_the_database_backed_forms(self):
+        self.assertEqual(self.client.get("/review_write.html?product=linen").location, "/reg_review?product=linen")
+        self.assertEqual(self.client.get("/review_list.html").location, "/reviews?product=flower-keyring&page=1")
+        self.assertEqual(self.client.get("/review_list_2.html?product=vase").location, "/reviews?product=vase&page=2")
+
     def test_signup_login_and_logout(self):
         self.assert_session_response(None, "/login")
         self.register()

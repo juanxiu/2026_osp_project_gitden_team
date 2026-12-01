@@ -166,6 +166,19 @@ def review_template_values():
     return {"links": LINKS, "login_user": current_user()}
 
 
+# 이전 상품 화면에서 쓰던 주소도 저장된 리뷰와 실제 작성 폼으로 연결한다.
+@reviews_bp.get("/review_list.html")
+@reviews_bp.get("/review_list_2.html")
+def legacy_list():
+    page = 2 if request.path == "/review_list_2.html" else 1
+    return redirect(url_for("reviews.reviews", product=request.args.get("product", "flower-keyring"), page=page))
+
+
+@reviews_bp.get("/review_write.html")
+def legacy_write():
+    return redirect(url_for("reviews.reg_review", product=request.args.get("product", "flower-keyring")))
+
+
 # ---------- 리뷰 목록 ----------
 @reviews_bp.route("/reviews")
 def reviews():
