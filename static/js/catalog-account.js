@@ -11,7 +11,10 @@
   async function refreshAccount() {
     link.textContent = "로그인";
     link.href = "/login";
-    if (member) member.hidden = true;
+    if (member) {
+      member.hidden = true;
+      member.textContent = "";
+    }
     try {
       const response = await fetch("/api/session", { cache: "no-store" });
       if (response.status === 404) {
