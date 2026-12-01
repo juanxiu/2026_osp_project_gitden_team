@@ -309,3 +309,19 @@ button, input {
   top: var(--y);
   left: var(--x);
 }
+
+.roulette-login {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+}
+
+#roulette-room-link[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roulette-stage-layers .wheel {
+    transition: none;
+  }
+}

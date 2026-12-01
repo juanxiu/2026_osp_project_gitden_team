@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#faf9f5">
+    <title>내 방 꾸미기 | 깃든마켓</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/room-tulip.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/character-room.css') }}">
+    <script id="room-state" type="application/json">{{ room_state|tojson }}</script>
+    <script src="{{ url_for('static', filename='js/character-room.js') }}" defer></script>
+  </head>
+  <body>
+    <header class="room-header">
+      <div class="room-wrap room-header-inner">
+        <a class="wordmark" href="{{ home_url }}">깃든마켓</a>
+        <nav class="room-nav" aria-label="주요 메뉴">
+          <a href="{{ home_url }}">상품 목록</a>
+          <a href="{{ url_for('roulette.page') }}">오늘의 룰렛</a>
+          <a href="{{ url_for('roulette.room') }}" aria-current="page">내 방</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="room-wrap room-main" data-login-url="{{ login_url }}">
+      <div class="room-intro">
+        <h1>내 방 꾸미기</h1>
+        <p>룰렛에서 모은 아이템으로 깃든이의 방을 꾸며보세요.</p>
+      </div>
+
+      <div class="room-layout">
+        <figure class="room-scene">
+          <div class="room-stage" role="img" aria-label="깃든이의 방" data-room-stage>
+            <img class="room-portrait" src="{{ url_for('static', filename='images/character-room/room-reference.jpg') }}" alt="">
+            <div class="room-daylight" aria-hidden="true"></div>
+            <div class="room-floor" aria-hidden="true"></div>
+            <img data-room-item="window" class="wall-window" src="{{ url_for('static', filename='images/character-room/window.svg') }}" alt="" hidden>
+            <span data-room-item="tulip" class="room-tulip floor-plant" aria-hidden="true" hidden></span>
+            <img data-room-item="cushion" class="floor-cushion" src="{{ url_for('static', filename='images/character-room/cushion.svg') }}" alt="" hidden>
+          </div>
+          <figcaption>
+            <span class="character-name">깃든이의 방</span>
+            <span class="scene-key"><i aria-hidden="true"></i>내 캐릭터</span>
+          </figcaption>
+        </figure>
+
+        <section class="inventory" aria-labelledby="inventory-title">
+          <header class="inventory-header">
+            <h2 id="inventory-title">아이템 보관함</h2>
+            <span class="collection-count">수집 <b data-owned-count>0</b> / 3</span>
+          </header>
+          <ul class="item-list">
+            <li class="item-card" data-item-card="tulip" data-place-url="{{ url_for('roulette.place_item', item_id='tulip') }}">
+              <span class="item-thumb thumb-tulip"><span class="room-tulip" aria-hidden="true"></span></span>
+              <div class="item-info"><h3>튤립 화분</h3><p>화분 <span aria-hidden="true">·</span> <span data-item-status>미보유</span></p></div>
+              <button type="button" data-toggle-item disabled>잠김</button>
+            </li>
+            <li class="item-card" data-item-card="cushion" data-place-url="{{ url_for('roulette.place_item', item_id='cushion') }}">
+              <span class="item-thumb thumb-cushion"><img src="{{ url_for('static', filename='images/character-room/cushion.svg') }}" alt=""></span>
+              <div class="item-info"><h3>포근방석</h3><p>바닥 <span aria-hidden="true">·</span> <span data-item-status>미보유</span></p></div>
+              <button type="button" data-toggle-item disabled>잠김</button>
+            </li>
+            <li class="item-card" data-item-card="window" data-place-url="{{ url_for('roulette.place_item', item_id='window') }}">
+              <span class="item-thumb thumb-window"><img src="{{ url_for('static', filename='images/character-room/window.svg') }}" alt=""></span>
+              <div class="item-info"><h3>햇살창문</h3><p>벽 <span aria-hidden="true">·</span> <span data-item-status>미보유</span></p></div>
+              <button type="button" data-toggle-item disabled>잠김</button>
+            </li>
+          </ul>
+          <a class="roulette-link" href="{{ url_for('roulette.page') }}">룰렛에서 아이템 뽑기 <span aria-hidden="true">→</span></a>
+          <p class="room-notice" data-room-notice role="status" aria-live="polite"></p>
+          <noscript><p>아이템을 배치하려면 브라우저에서 자바스크립트를 켜 주세요.</p></noscript>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

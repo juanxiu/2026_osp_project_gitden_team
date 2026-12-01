@@ -1,14 +1,17 @@
 import os
 
-from flask import Flask, abort, redirect, send_from_directory, url_for
+from flask import Flask, abort, make_response, redirect, render_template, send_from_directory, session, url_for
 
 from routes.commission import commission_bp
 from routes.roulette import roulette_bp
+from routes.reviews import reviews_bp
 from routes.auth import auth_bp
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
 app = Flask(__name__)
+# The shared catalog HTML lives at the repository root.
+app.jinja_loader.searchpath.append(ROOT)
 
 app.config["SECRET_KEY"] = os.environ.get("FLASK_SECRET_KEY", "gitden-dev-key")
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
@@ -17,6 +20,7 @@ app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 app.register_blueprint(roulette_bp)     # 오늘의 룰렛
 app.register_blueprint(commission_bp)   # 커미션 요청
 app.register_blueprint(auth_bp)
+app.register_blueprint(reviews_bp)
 
 # Flask 라우트 없이 정적 html로 남아 있는 화면과 그 파일들(assets/ 등)을 그대로 보내 줌
 TEAM_FILE_DIRS = {"assets", "images", "css"}
@@ -25,7 +29,9 @@ TEAM_FILE_EXTENSIONS = {".html", ".css", ".js", ".svg", ".png", ".jpg", ".jpeg",
 
 @app.route("/")
 def index():
-    return send_from_directory(ROOT, "product_list.html")
+    response = make_response(render_template("product_list.html", show_signup_gift=session.pop("show_signup_gift", False)))
+    response.cache_control.no_store = True
+    return response
 
 
 @app.get("/product_list.html")

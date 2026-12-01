@@ -12,8 +12,11 @@ class MemoryUsers:
     def insert_user(self, user_id, pw_hash, email, phone):
         if self.user_exists(user_id):
             return False
-        self.users[user_id] = {"id": user_id, "pw": pw_hash}
+        self.users[user_id] = {"id": user_id, "pw": pw_hash, "signup_gift_pending": True}
         return True
+
+    def claim_signup_gift(self, user_id):
+        return self.users[user_id].pop("signup_gift_pending", False)
 
     def get_user(self, user_id):
         return self.users.get(user_id)
@@ -23,7 +26,7 @@ class CatalogLoginTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         # The auth module normally opens Firebase while the Flask app is imported.
-        with patch("database.DBhandler"):
+        with patch("database.DBhandler"), patch("review_db.ReviewDB"):
             from app import app
         cls.app = app
 
@@ -60,6 +63,11 @@ class CatalogLoginTests(unittest.TestCase):
         signup = self.client.get("/signup").get_data(as_text=True)
         self.assertIn('action="/signup"', signup)
 
+    def test_old_review_links_open_the_database_backed_forms(self):
+        self.assertEqual(self.client.get("/review_write.html?product=linen").location, "/reg_review?product=linen")
+        self.assertEqual(self.client.get("/review_list.html").location, "/reviews?product=flower-keyring&page=1")
+        self.assertEqual(self.client.get("/review_list_2.html?product=vase").location, "/reviews?product=vase&page=2")
+
     def test_signup_login_and_logout(self):
         self.assert_session_response(None, "/login")
         self.register()
@@ -72,11 +80,18 @@ class CatalogLoginTests(unittest.TestCase):
         with self.client.session_transaction() as session:
             self.assertEqual(session["id"], self.credentials["id"])
         self.assert_session_response(self.credentials["id"], "/logout")
+        catalog = self.client.get("/")
+        self.assertTrue(catalog.cache_control.no_store)
+        self.assertIn('data-show-gift="yes"', catalog.get_data(as_text=True))
+        self.assertIn('data-show-gift="no"', self.client.get("/").get_data(as_text=True))
         logout = self.client.get("/logout")
         self.assertEqual(logout.location, "/")
         with self.client.session_transaction() as session:
             self.assertNotIn("id", session)
         self.assert_session_response(None, "/login")
+        other_browser = self.app.test_client()
+        other_browser.post("/login", data=self.credentials)
+        self.assertIn('data-show-gift="no"', other_browser.get("/").get_data(as_text=True))
 
     def test_login_uses_catalog_even_with_an_old_return_link(self):
         self.register()

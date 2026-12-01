@@ -39,6 +39,8 @@ def login():
         if isinstance(stored_hash, str) and hmac.compare_digest(stored_hash, password_hash):
             session.clear()
             session["id"] = user_id
+            if DB.claim_signup_gift(user_id):
+                session["show_signup_gift"] = True
             return redirect(url_for("index"))
 
         return render_template("auth/login.html", error=LOGIN_ERROR, form={"id": user_id}), 401

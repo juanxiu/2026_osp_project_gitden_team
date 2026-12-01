@@ -7,9 +7,10 @@ from firebase_admin import credentials, db
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 KEY_PATH = os.path.join(BASE_DIR, "authentication", "serviceAccountKey.json")
 DB_URL = "https://opensw-f8acb-default-rtdb.firebaseio.com/"
+EMULATOR_DB_URL = "https://demo-gitden-default-rtdb.firebaseio.com/"
 
-# 리뷰 파트와 같이 쓰는 뽑기권 칸 이름: user/<아이디>/roulette_tickets
 TICKET_FIELD = "roulette_tickets"
+SIGNUP_TICKETS = 3
 
 # Firebase 키(경로)에 쓸 수 없는 글자
 FORBIDDEN_KEY_CHARS = set(".#$[]/")
@@ -18,12 +19,33 @@ def is_valid_key(key):
     return isinstance(key, str) and bool(key) and not (set(key) & FORBIDDEN_KEY_CHARS)
 
 
+class _SkipUpdate(Exception):
+    """트랜잭션 재시도에서 선행 조건을 충족하지 않으면 쓰기를 중단한다."""
+
+
+def _update_if_allowed(ref, update):
+    try:
+        return ref.transaction(update)
+    except _SkipUpdate:
+        return None
+
+
+def database_root():
+    try:
+        app = firebase_admin.get_app()
+    except ValueError:
+        local_emulator = os.environ.get("FIREBASE_DATABASE_EMULATOR_HOST")
+        database_url = EMULATOR_DB_URL if local_emulator else os.getenv("FIREBASE_DATABASE_URL", DB_URL)
+        credential = None
+        if not local_emulator and not os.getenv("GOOGLE_APPLICATION_CREDENTIALS") and os.path.isfile(KEY_PATH):
+            credential = credentials.Certificate(KEY_PATH)
+        app = firebase_admin.initialize_app(credential, {"databaseURL": database_url})
+    return db.reference(app=app)
+
+
 class DBhandler:
     def __init__(self):
-        if not firebase_admin._apps:
-            cred = credentials.Certificate(KEY_PATH)
-            firebase_admin.initialize_app(cred, {"databaseURL": DB_URL})
-        self.db = db.reference()
+        self.db = database_root()
 
     # ---------- 상품 (커미션 화면은 읽기만) ----------
     # 상품 이름으로 상품 하나를 반환, 없으면 None
@@ -32,53 +54,56 @@ class DBhandler:
             return None
         return self.db.child("item").child(name).get()
 
-    # ---------- 뽑기권, 룰렛 ----------
-    # user/<아이디>/roulette_tickets        남은 뽑기권 (리뷰 작성 +1, 룰렛 1회 −1)
-    # user/<아이디>/room_items/<아이템 id>   true  (룰렛으로 얻은 내 방 아이템)
-    # 남은 뽑기권 개수 (없으면 0)
+    # ---------- 뽑기권, 룰렛, 내 방 ----------
     def get_tickets(self, user_id):
         if not is_valid_key(user_id):
             return 0
         value = self.db.child("user").child(user_id).child(TICKET_FIELD).get()
-        return value if isinstance(value, int) and value > 0 else 0
+        return value if type(value) is int and value > 0 else 0
 
-    # 뽑기권 amount장 추가 (회원가입 지급, 리뷰 작성 보상)
-    def add_tickets(self, user_id, amount=1):
-        if not is_valid_key(user_id):
-            return 0
-        ref = self.db.child("user").child(user_id).child(TICKET_FIELD)
-        return ref.transaction(lambda current: (current if isinstance(current, int) else 0) + amount)
-        
-    # 뽑기권이 있으면 1장 쓰고 True, 없으면 False
-    def use_ticket(self, user_id):
-        if not is_valid_key(user_id):
-            return False
-        ref = self.db.child("user").child(user_id).child(TICKET_FIELD)
-        result = {"used": False}
+    def draw(self, user_id, reward):
+        """한 번의 트랜잭션에서 차감과 당첨을 저장하고 (잔액, 중복 여부)를 반환한다."""
+        duplicate = False
 
-        def decrease(current):
-            # transaction은 값이 바뀌면 이 함수를 다시 부를 수 있어서 매번 초기화.
-            result["used"] = False
-            current = current if isinstance(current, int) else 0
-            if current <= 0:
-                return current
-            result["used"] = True
-            return current - 1
+        def spend(user):
+            nonlocal duplicate
+            balance = user.get(TICKET_FIELD) if isinstance(user, dict) else None
+            if type(balance) is not int or balance <= 0:
+                raise _SkipUpdate
+            updated = {**user, TICKET_FIELD: balance - 1}
+            if reward is not None:
+                items = user.get("room_items") or {}
+                duplicate = bool(items.get(reward))
+                updated["room_items"] = {**items, reward: True}
+            return updated
 
-        ref.transaction(decrease)
-        return result["used"]
+        saved = _update_if_allowed(self.db.child("user").child(user_id), spend)
+        return (saved[TICKET_FIELD], duplicate) if saved is not None else None
 
-    # 룰렛에서 당첨된 아이템 저장
-    def add_room_item(self, user_id, item_id):
-        if is_valid_key(user_id) and is_valid_key(item_id):
-            self.db.child("user").child(user_id).child("room_items").child(item_id).set(True)
+    @staticmethod
+    def _room_state(user):
+        user = user or {}
+        owned = sorted(key for key, value in (user.get("room_items") or {}).items() if value)
+        placed = user.get("room_equipped") or {}
+        return {"owned": owned, "equipped": [key for key in owned if placed.get(key)]}
 
-    # 가지고 있는 아이템 목록 
-    def get_room_items(self, user_id):
-        if not is_valid_key(user_id):
-            return []
-        items = self.db.child("user").child(user_id).child("room_items").get() or {}
-        return sorted(key for key, owned in items.items() if owned)
+    def get_room_state(self, user_id):
+        return self._room_state(self.get_user(user_id))
+
+    def set_room_placement(self, user_id, item_id, equipped):
+        """소유 여부를 확인하고 배치를 저장한다. 소유하지 않은 경우 None을 반환한다."""
+        def place(user):
+            if not user or not (user.get("room_items") or {}).get(item_id):
+                raise _SkipUpdate
+            placed = dict(user.get("room_equipped") or {})
+            if equipped:
+                placed[item_id] = True
+            else:
+                placed.pop(item_id, None)
+            return {**user, "room_equipped": placed}
+
+        saved = _update_if_allowed(self.db.child("user").child(user_id), place)
+        return self._room_state(saved) if saved is not None else None
 
     # ---------- 커미션 요청 ----------
     # commission/<자동 키>  user_id, product_name, seller_id, message, img_paths, created_at
@@ -116,16 +141,31 @@ class DBhandler:
 
     def insert_user(self, user_id, pw_hash, email, phone):
         """회원 저장: 이미 있는 ID면 False, 저장하면 True"""
-        if self.user_exists(user_id):
-            return False
         user_info = {
             "id": user_id,
             "pw": pw_hash,
             "email": email,
-            "phone": phone
+            "phone": phone,
+            TICKET_FIELD: SIGNUP_TICKETS,
+            "signup_gift_pending": True,
         }
-        self.db.child("user").child(user_id).set(user_info)
-        return True
+
+        def create(current):
+            if current is not None:
+                raise _SkipUpdate
+            return user_info
+
+        return _update_if_allowed(self.db.child("user").child(user_id), create) is not None
+
+    def claim_signup_gift(self, user_id):
+        """처음 로그인한 탭만 가입 선물 안내를 표시하도록 한다."""
+        def claim(pending):
+            if pending is not True:
+                raise _SkipUpdate
+            return False
+
+        pending = self.db.child("user").child(user_id).child("signup_gift_pending")
+        return _update_if_allowed(pending, claim) is not None
 
     def get_user(self, user_id):
         """회원 정보 dict 반환, 없으면 None"""
