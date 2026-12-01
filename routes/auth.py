@@ -15,24 +15,18 @@ EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 LOGIN_ERROR = "아이디 또는 비밀번호가 일치하지 않습니다."
 
 
-def safe_next(target):
-    """같은 사이트 안의 경로일 때만 반환 (외부 사이트로 보내는 것 방지)"""
-    if target and target.startswith("/") and not target.startswith("//") and "\\" not in target:
-        return target
-    return None
-
 def login_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
         if session.get("id") is None:
-            return redirect(url_for("auth.login", next = request.path))
+            return redirect(url_for("auth.login"))
         return view(*args, **kwargs)
     return wrapped
 
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
     if session.get("id"):
-        return redirect(safe_next(request.values.get("next")) or url_for("index"))
+        return redirect(url_for("index"))
 
     if request.method == "POST":
         user_id = request.form.get("id", "")
@@ -45,11 +39,27 @@ def login():
         if isinstance(stored_hash, str) and hmac.compare_digest(stored_hash, password_hash):
             session.clear()
             session["id"] = user_id
-            return redirect(safe_next(request.form.get("next")) or url_for("index"))
+            return redirect(url_for("index"))
 
         return render_template("auth/login.html", error=LOGIN_ERROR, form={"id": user_id}), 401
 
     return render_template("auth/login.html")
+
+@auth_bp.get("/api/session")
+def session_info():
+    user_id = session.get("id")
+    href = url_for("auth.logout" if user_id else "auth.login")
+    response = jsonify(id=user_id, href=href)
+    response.cache_control.no_store = True
+    return response
+
+@auth_bp.get("/templates/login.html")
+def legacy_login():
+    return redirect(url_for("auth.login"))
+
+@auth_bp.get("/signup.html")
+def legacy_signup():
+    return redirect(url_for("auth.signup"))
 
 @auth_bp.route("/logout")
 def logout():

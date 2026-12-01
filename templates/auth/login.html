@@ -12,8 +12,6 @@
     </div>
     <h1 class="auth-heading" id="auth-title">깃든마켓 로그인</h1>
     <form class="auth-form" action="{{ url_for('auth.login') }}" method="post">
-      <input type="hidden" name="next" value="{{ request.values.get('next', '') }}" />
-
       <div class="auth-fields">
         <div class="field">
           <label class="field__label" for="login-id">아이디</label>
