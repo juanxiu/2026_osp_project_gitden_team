@@ -1,10 +1,13 @@
-{% extends "auth/auth_base.html" %} {% block title %}로그인 | 깃든마켓{%endblock
-%} {% block extra_css %}
+{% extends "auth/auth_base.html" %} 
+{% block title %}로그인 | 깃든마켓{%endblock %} 
+{% block extra_css %}
 <link
   rel="stylesheet"
   href="{{ url_for('static', filename='css/preview-dialog.css') }}"
 />
-{% endblock %} {% block content %} {% set form = form or {} %}
+{% endblock %} 
+{% block content %} 
+{% set form = form or {} %}
 <div class="auth-main">
   <section class="auth" aria-labelledby="auth-title">
     <div class="auth-brand">
@@ -112,7 +115,8 @@
     </button>
   </form>
 </dialog>
-{% endfor %} {% endblock %} {% block extra_js %}
+{% endfor %} 
+{% endblock %} {% block extra_js %}
 <script
   src="{{ url_for('static', filename='js/password-toggle.js') }}"
   defer
