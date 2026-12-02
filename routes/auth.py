@@ -2,7 +2,7 @@ import hashlib
 import hmac
 import re
 
-from flask import Blueprint, jsonify, redirect, render_template, request, session, url_for
+from flask import Blueprint, flash, jsonify, redirect, render_template, request, session, url_for
 from database import DBhandler
 from functools import wraps
 
@@ -81,6 +81,7 @@ def signup():
         
         pw_hash = hashlib.sha256(data["pw"].encode("utf-8")).hexdigest()
         if DB.insert_user(data["id"], pw_hash, data["email"].strip(), data.get("phone", "").strip()):
+            flash(data["id"], "signup_done")
             return redirect(url_for("auth.login"))
         errors = {"id": "이미 사용 중인 아이디입니다."}
         return render_template("auth/signup.html", errors=errors, form=data), 400

@@ -14,3 +14,10 @@ if (loginError) {
 
   errorInputs.forEach((input) => input.addEventListener("input", clearError, { once: true }));
 }
+
+const signupDone = document.getElementById("signup-done");
+
+if (signupDone) {
+  signupDone.showModal();
+  signupDone.addEventListener("close", () => document.getElementById("login-id").focus());
+}
