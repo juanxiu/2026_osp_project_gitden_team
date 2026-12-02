@@ -12,16 +12,12 @@ if (loginError) {
     loginError.hidden = true;
   };
 
-  errorInputs.forEach((input) =>
-    input.addEventListener("input", clearError, { once: true }),
-  );
+  errorInputs.forEach((input) => input.addEventListener("input", clearError, { once: true }));
 }
 
 const signupDone = document.getElementById("signup-done");
 
 if (signupDone) {
   signupDone.showModal();
-  signupDone.addEventListener("close", () =>
-    document.getElementById("login-id").focus(),
-  );
+  signupDone.addEventListener("close", () => document.getElementById("login-id").focus());
 }

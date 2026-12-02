@@ -1,12 +1,12 @@
-{% extends "auth/auth_base.html" %} 
-{% block title %}로그인 | 깃든마켓{% endblock %} 
+{% extends "auth/auth_base.html" %}
+
+{% block title %}로그인 | 깃든마켓{% endblock %}
+
 {% block extra_css %}
-<link
-  rel="stylesheet"
-  href="{{ url_for('static', filename='css/preview-dialog.css') }}"
-/>
-{% endblock %} 
-{% block content %} 
+<link rel="stylesheet" href="{{ url_for('static', filename='css/preview-dialog.css') }}" />
+{% endblock %}
+
+{% block content %}
 {% set form = form or {} %}
 <div class="auth-main">
   <section class="auth" aria-labelledby="auth-title">
@@ -28,14 +28,7 @@
             placeholder="아이디를 입력해 주세요"
             autocomplete="username"
             required
-            {%
-            if
-            error
-            %}aria-invalid="true"
-            aria-describedby="login-error"
-            {%
-            endif
-            %}
+            {% if error %}aria-invalid="true" aria-describedby="login-error"{% endif %}
           />
         </div>
 
@@ -50,14 +43,7 @@
               placeholder="비밀번호를 입력해 주세요"
               autocomplete="current-password"
               required
-              {%
-              if
-              error
-              %}aria-invalid="true"
-              aria-describedby="login-error"
-              {%
-              endif
-              %}
+              {% if error %}aria-invalid="true" aria-describedby="login-error"{% endif %}
             />
             <button
               class="pw-toggle"
@@ -68,22 +54,11 @@
               data-icon-show="{{ url_for('static', filename='icons/eye.svg') }}"
               data-icon-hide="{{ url_for('static', filename='icons/eye-off.svg') }}"
             >
-              <img
-                src="{{ url_for('static', filename='icons/eye-off.svg') }}"
-                width="20"
-                height="20"
-                alt=""
-              />
+              <img src="{{ url_for('static', filename='icons/eye-off.svg') }}" width="20" height="20" alt="" />
             </button>
           </div>
           {% if error %}
-          <p
-            class="field__helper field__helper--error"
-            id="login-error"
-            role="alert"
-          >
-            {{ error }}
-          </p>
+          <p class="field__helper field__helper--error" id="login-error" role="alert">{{ error }}</p>
           {% endif %}
         </div>
       </div>
@@ -91,35 +66,24 @@
       <div class="auth-actions">
         <button class="btn-submit" type="submit">로그인하기</button>
         <p class="auth-switch">
-          아직 계정이 없으신가요?
-          <a href="{{ url_for('auth.signup') }}">회원가입</a>
+          아직 계정이 없으신가요? <a href="{{ url_for('auth.signup') }}">회원가입</a>
         </p>
       </div>
     </form>
   </section>
 </div>
 {% for joined_id in get_flashed_messages(category_filter=["signup_done"]) %}
-<dialog
-  class="preview-dialog"
-  id="signup-done"
-  aria-labelledby="signup-done-title"
->
+<dialog class="preview-dialog" id="signup-done" aria-labelledby="signup-done-title">
   <h2 id="signup-done-title">가입이 완료됐어요</h2>
-  <p>
-    <strong>{{ joined_id }}</strong>님, 환영해요!<br />로그인하면 가입 선물
-    뽑기권 3장을 받을 수 있어요.
-  </p>
+  <p><strong>{{ joined_id }}</strong>님, 환영해요!<br />로그인하면 가입 선물 뽑기권 3장을 받을 수 있어요.</p>
   <form class="preview-dialog-actions" method="dialog">
-    <button class="preview-dialog-button preview-dialog-primary" autofocus>
-      확인
-    </button>
+    <button class="preview-dialog-button preview-dialog-primary" autofocus>확인</button>
   </form>
 </dialog>
-{% endfor %} 
-{% endblock %} {% block extra_js %}
-<script
-  src="{{ url_for('static', filename='js/password-toggle.js') }}"
-  defer
-></script>
+{% endfor %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/password-toggle.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/login.js') }}" defer></script>
 {% endblock %}
