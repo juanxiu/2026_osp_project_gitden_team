@@ -14,7 +14,7 @@ app = Flask(__name__)
 app.jinja_loader.searchpath.append(ROOT)
 
 app.config["SECRET_KEY"] = os.environ.get("FLASK_SECRET_KEY", "gitden-dev-key")
-app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
+app.config["MAX_CONTENT_LENGTH"] = 26 * 1024 * 1024
 
 # 각 팀원은 routes/의 자기 담당 파일에서 작업한다.
 app.register_blueprint(roulette_bp)     # 오늘의 룰렛
