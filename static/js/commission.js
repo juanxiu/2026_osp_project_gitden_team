@@ -84,5 +84,6 @@
   /* 저장 후 ?done=1 로 돌아오면 완료 팝업 */
   if (confirmation.dataset.completed === "true") {
     confirmation.showModal();
+    history.replaceState(null, "", location.pathname); // 주소에서 ?done=1 지우기
   }
 })();
