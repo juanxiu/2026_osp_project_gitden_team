@@ -97,7 +97,7 @@ def legacy():
 def _commission_item(name):
     item = DB.get_item_byname(name) if is_valid_key(name) else None
     if not isinstance(item, dict):
-        abort(make_response(render_template("product_not_found.html"), 404))
+        abort(make_response(render_template(["product/product_not_found.html", "product_not_found.html"]), 404))
     if not item.get("commission"):
         abort(redirect(_detail_url(name)))
     return item
