@@ -11,6 +11,9 @@ app.py에서 등록한다.
     GET  /item/<상품 이름>             상품 상세
     GET  /api/products                상품 목록 JSON (목록 화면 연동용)
     GET  /api/products/<상품 이름>     상품 하나 JSON
+    GET  /static/item-images/<사진 ID>.jpg   Firebase에 저장한 상품 사진
+
+사진은 Firebase item_images/<사진 ID>에 줄여서 저장하므로, 어느 팀원 컴퓨터에서 켜도 같은 사진이 보인다.
 
 주소를 세 가지로 나눠서 서로 겹치지 않게 한다.
     - 등록 화면: /products/new          (고정 주소)
@@ -23,15 +26,18 @@ app.py에서 등록한다.
 
 import os
 
-from flask import Blueprint, current_app, jsonify, redirect, render_template, request, session, url_for
+import base64
+import binascii
+import re
+
+from flask import Blueprint, Response, abort, current_app, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.routing import BuildError
 
 from database import DBhandler, is_valid_key
 from routes.product_form import (
     MAX_IMAGES,
     STATUSES,
-    remove_pictures,
-    save_pictures,
+    shrink_pictures,
     to_item,
     to_product,
     validate_product,
@@ -102,21 +108,46 @@ def create():
         errors.setdefault("picture", RESELECT_PICTURE)
         return _form_page(values, errors, 409 if errors.get("product_name") == DUPLICATE_NAME else 400)
 
-    static_folder = current_app.static_folder
-    product["images"] = save_pictures(pictures, static_folder)
     try:
+        images, product["images"] = shrink_pictures(pictures)
+    except ValueError as error:
+        return _form_page(values, {"picture": str(error)}, 400)
+
+    # 사진을 먼저 저장해서, 저장된 상품이 없는 사진을 가리키는 일이 없게 한다.
+    try:
+        DB.insert_item_images(images)
         inserted = DB.insert_item(product["name"], to_item(product))
     except Exception:
-        remove_pictures(product["images"], static_folder)
+        _forget_images(images)
         current_app.logger.exception("Firebase 상품 저장 실패")
         return _form_page(values, {"form": "상품을 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."}, 500)
     if not inserted:
         # 위의 확인과 저장 사이에 같은 이름이 먼저 저장됨: 먼저 저장된 상품을 그대로 두고 거절한다.
-        remove_pictures(product["images"], static_folder)
+        _forget_images(images)
         return _form_page(values, {"product_name": DUPLICATE_NAME, "picture": RESELECT_PICTURE}, 409)
 
     # 새로고침해도 다시 등록되지 않도록 결과 화면으로 보낸다. (Post/Redirect/Get)
     return redirect(url_for("products.result", product_id=product["name"]), 303)
+
+
+IMAGE_ID = re.compile(r"[0-9a-f]{32}")
+
+
+@products_bp.get("/static/item-images/<image_id>.jpg")
+def item_image(image_id):
+    """Firebase에 저장한 상품 사진을 보여 준다. 사진 ID는 바뀌지 않으므로 브라우저가 오래 저장해 두어도 된다."""
+    if not IMAGE_ID.fullmatch(image_id):
+        abort(404)
+    encoded = DB.get_item_image(image_id)
+    if not isinstance(encoded, str):
+        abort(404)
+    try:
+        data = base64.b64decode(encoded, validate=True)
+    except (binascii.Error, ValueError):
+        abort(404)
+    response = Response(data, mimetype="image/jpeg")
+    response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    return response
 
 
 @products_bp.errorhandler(413)
@@ -184,6 +215,13 @@ def legacy_not_found():
 
 
 # ---------- 도움 함수 ----------
+
+def _forget_images(images):
+    try:
+        DB.delete_item_images(list(images))
+    except Exception:
+        current_app.logger.exception("저장하지 못한 상품의 사진을 지우지 못함")
+
 
 def _load(name):
     item = DB.get_item_byname(name) if is_valid_key(name) else None

@@ -81,6 +81,21 @@ class DBhandler:
     def get_items(self):
         return self.db.child("item").get() or {}
 
+    # 상품 사진: item_images/<사진 ID> = 줄인 JPEG의 base64 문자열
+    # (상품과 따로 두어서 상품 목록을 읽을 때 사진까지 내려받지 않음)
+    def insert_item_images(self, images):
+        if images:
+            self.db.child("item_images").update(images)
+
+    def get_item_image(self, image_id):
+        if not is_valid_key(image_id):
+            return None
+        return self.db.child("item_images").child(image_id).get()
+
+    def delete_item_images(self, image_ids):
+        if image_ids:
+            self.db.child("item_images").update({image_id: None for image_id in image_ids})
+
     # ---------- 뽑기권, 룰렛, 내 방 ----------
     def get_tickets(self, user_id):
         if not is_valid_key(user_id):

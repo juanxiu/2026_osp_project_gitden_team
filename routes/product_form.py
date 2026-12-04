@@ -1,8 +1,12 @@
 """상품 등록 폼 검사와 사진 저장 (상품 파트, routes/products.py에서 사용)."""
 
+import base64
+import io
 import os
 import time
 import uuid
+
+from PIL import Image, ImageOps
 
 from routes.product_seed import LEGACY_IDS
 
@@ -141,28 +145,43 @@ def _looks_like_image(head):
     )
 
 
-def save_pictures(pictures, static_folder, upload_dir="uploads"):
-    """사진을 static/uploads에 새 이름으로 저장하고 "static/uploads/파일명" 목록을 돌려준다.
+# ---------- 사진: 줄여서 Firebase에 저장 ----------
+# 사진 파일을 각자 컴퓨터(static/uploads)에 두면 다른 팀원은 볼 수 없다.
+# 그래서 긴 쪽 1200px JPEG로 줄인 뒤 Firebase의 item_images/<사진 ID>에 base64로 저장하고,
+# 상품(img_path, img_paths)에는 "static/item-images/<사진 ID>.jpg" 주소를 적는다.
+# 이 주소는 routes/products.py가 DB에서 꺼내 보여 주므로, 리뷰·커미션 화면도 그대로 쓸 수 있다.
 
-    예전 프로젝트와 같은 폴더·같은 경로 형식(img_path)을 쓴다.
+IMAGE_MAX_SIDE = 1200
+IMAGE_QUALITY = 82
+IMAGE_URL_PREFIX = "static/item-images/"
+
+
+def shrink_pictures(pictures):
+    """올린 사진들을 줄인 JPEG로 바꿔 {사진 ID: base64 문자열}과 상품에 적을 경로 목록을 돌려준다.
+
+    사진으로 열 수 없는 파일이 있으면 ValueError를 낸다.
     """
-    target = os.path.join(static_folder, upload_dir)
-    os.makedirs(target, exist_ok=True)
-    saved = []
+    images, paths = {}, []
     for picture in pictures:
-        extension = _extension(picture.filename)
-        filename = f"{uuid.uuid4().hex}.{'jpg' if extension == 'jpeg' else extension}"
-        picture.save(os.path.join(target, filename))
-        saved.append(f"static/{upload_dir}/{filename}")
-    return saved
-
-
-def remove_pictures(paths, static_folder):
-    for path in paths:
         try:
-            os.remove(os.path.join(static_folder, path.removeprefix("static/")))
-        except OSError:
-            pass
+            with Image.open(picture.stream) as opened:
+                opened = ImageOps.exif_transpose(opened)  # 휴대폰 사진의 회전 정보 반영
+                if opened.mode in ("RGBA", "LA", "P"):
+                    opened = opened.convert("RGBA")
+                    canvas = Image.new("RGB", opened.size, "white")  # 투명한 부분은 흰 배경
+                    canvas.paste(opened, mask=opened.getchannel("A"))
+                    opened = canvas
+                else:
+                    opened = opened.convert("RGB")
+                opened.thumbnail((IMAGE_MAX_SIDE, IMAGE_MAX_SIDE))
+                buffer = io.BytesIO()
+                opened.save(buffer, "JPEG", quality=IMAGE_QUALITY, optimize=True)
+        except (OSError, Image.DecompressionBombError) as error:
+            raise ValueError(f"{picture.filename} 파일을 사진으로 읽을 수 없어요.") from error
+        image_id = uuid.uuid4().hex
+        images[image_id] = base64.b64encode(buffer.getvalue()).decode("ascii")
+        paths.append(f"{IMAGE_URL_PREFIX}{image_id}.jpg")
+    return images, paths
 
 
 # ---------- 폼 값 <-> Firebase item/<상품 이름> 칸 이름 ----------

@@ -5,9 +5,6 @@
 Firebase 대신 메모리 저장소를 쓰고, 로그인은 실제 /signup · /login 화면을 거친다.
 """
 import io
-import os
-import shutil
-import tempfile
 import threading
 import unittest
 from functools import partial
@@ -18,8 +15,17 @@ from firebase_admin.db import Reference
 
 from database import DBhandler
 
-PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
-JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 64
+from PIL import Image
+
+
+def _image_bytes(fmt, size=(1600, 900), color=(200, 120, 80)):
+    buffer = io.BytesIO()
+    Image.new("RGBA" if fmt == "PNG" else "RGB", size, color).save(buffer, fmt)
+    return buffer.getvalue()
+
+
+PNG = _image_bytes("PNG")
+JPEG = _image_bytes("JPEG")
 
 
 class MemoryUsers:
@@ -45,11 +51,23 @@ class MemoryUsers:
 
 
 class MemoryItems:
-    """item/<상품 이름> 저장소 대역. 확인과 저장을 한 잠금 안에서 해서 Firebase 트랜잭션처럼 동작한다."""
+    """item/<상품 이름>, item_images/<사진 ID> 저장소 대역.
+    확인과 저장을 한 잠금 안에서 해서 Firebase 트랜잭션처럼 동작한다."""
 
     def __init__(self):
         self.items = {}
+        self.images = {}
         self.lock = threading.Lock()
+
+    def insert_item_images(self, images):
+        self.images.update(images)
+
+    def get_item_image(self, image_id):
+        return self.images.get(image_id)
+
+    def delete_item_images(self, image_ids):
+        for image_id in image_ids:
+            self.images.pop(image_id, None)
 
     def get_item_byname(self, name):
         return self.items.get(name)
@@ -84,12 +102,6 @@ class ProductPageTests(unittest.TestCase):
             patcher = patch(target, new=fake)
             patcher.start()
             self.addCleanup(patcher.stop)
-        # 올린 사진은 임시 폴더에 저장한다.
-        self.static_dir = tempfile.mkdtemp()
-        old_static = self.app.static_folder
-        self.app.static_folder = self.static_dir
-        self.addCleanup(setattr, self.app, "static_folder", old_static)
-        self.addCleanup(shutil.rmtree, self.static_dir, True)
 
     # ---------- 도움 함수 ----------
 
@@ -228,9 +240,9 @@ class ProductPageTests(unittest.TestCase):
         winner = next(key for key, response in responses.items() if response.status_code == 303)
         saved = self.items.items["코바늘 컵받침"]
         self.assertEqual(saved["seller"], "first_seller" if winner == "a" else "second_seller")
-        # 진 쪽이 올린 사진은 지운다.
-        uploads = os.listdir(os.path.join(self.static_dir, "uploads"))
-        self.assertEqual(len(uploads), 2)
+        # 진 쪽이 올린 사진은 지우고, 이긴 상품의 사진 2장만 남는다.
+        self.assertEqual(len(self.items.images), 2)
+        self.assertEqual(sorted(self.items.images), sorted(p.split("/")[-1][:-4] for p in saved["img_paths"]))
 
     def test_sequential_duplicate_is_409(self):
         self.login()
@@ -284,7 +296,7 @@ class ProductPageTests(unittest.TestCase):
         self.assertEqual(saved["addr_detail"], "1층 로비")
         self.assertEqual((saved["lat"], saved["lng"]), (37.56653, 126.94843))
         self.assertIs(saved["commission"], True)
-        self.assertTrue(saved["img_path"].startswith("static/uploads/"))
+        self.assertTrue(saved["img_path"].startswith("static/item-images/"))
         self.assertEqual(saved["img_path"], saved["img_paths"][0])
         self.assertEqual(len(saved["img_paths"]), 2)
 
@@ -292,6 +304,36 @@ class ProductPageTests(unittest.TestCase):
         self.assertIn("data-detail-map", detail)
         self.assertIn("커미션 신청하기", detail)
         self.assertIn("1 / 2", detail)
+
+    def test_photos_are_shared_through_firebase_and_shrunk(self):
+        self.login()
+        self.post(picture=[(io.BytesIO(PNG), "wide.png"), (io.BytesIO(_image_bytes("JPEG", (800, 3000))), "tall.jpg")])
+        saved = self.items.items["코바늘 컵받침"]
+        # 다른 팀원 컴퓨터에도 같은 사진이 보이도록 파일이 아니라 Firebase(item_images)에 저장한다.
+        self.assertEqual(len(self.items.images), 2)
+        for path, expected_size in zip(saved["img_paths"], [(1200, 675), (320, 1200)]):
+            response = self.client.get("/" + path)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.mimetype, "image/jpeg")
+            self.assertIn("immutable", response.headers["Cache-Control"])
+            with Image.open(io.BytesIO(response.data)) as image:
+                self.assertEqual(image.size, expected_size)
+        detail = self.client.get(f"/item/{quote('코바늘 컵받침')}").get_data(as_text=True)
+        self.assertIn('src="/' + saved["img_path"] + '"', detail)
+
+    def test_unknown_or_bad_image_ids_are_404(self):
+        for url in ["/static/item-images/" + "0" * 32 + ".jpg", "/static/item-images/not-an-id.jpg"]:
+            self.assertEqual(self.client.get(url).status_code, 404, url)
+        # 일반 static 파일은 그대로 나온다.
+        self.assertEqual(self.client.get("/static/css/product.css").status_code, 200)
+
+    def test_picture_that_is_not_really_an_image(self):
+        self.login()
+        broken = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64  # 머리만 PNG인 깨진 파일
+        response = self.post(picture=[(io.BytesIO(broken), "broken.png")])
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("사진으로 읽을 수 없어요", response.get_data(as_text=True))
+        self.assertEqual((self.items.items, self.items.images), ({}, {}))
 
     def test_without_pin_detail_location_is_not_saved(self):
         self.login()
@@ -305,7 +347,7 @@ class ProductPageTests(unittest.TestCase):
 
     def test_old_item_without_new_fields_still_shows(self):
         self.items.items["예전 상품"] = {"seller": "old_seller", "price": 12000, "addr": "학관",
-                                       "status": "새 상품", "img_path": "static/uploads/old.jpg"}
+                                       "status": "새 상품", "img_path": "static/uploads/old.jpg"}  # 예전 방식 사진 경로
         detail = self.client.get(f"/item/{quote('예전 상품')}").get_data(as_text=True)
         self.assertIn("12,000원", detail)
         self.assertIn("/static/uploads/old.jpg", detail)
@@ -376,6 +418,15 @@ class ItemTransactionTests(unittest.TestCase):
 
     def test_invalid_key_is_rejected(self):
         self.assertFalse(self.db.insert_item("a/b", {"seller": "me"}))
+
+    def test_item_images_are_written_and_removed_in_one_update(self):
+        images = self.db.db.child.return_value
+        self.db.insert_item_images({"a" * 32: "QUJD", "b" * 32: "REVG"})
+        images.update.assert_called_once_with({"a" * 32: "QUJD", "b" * 32: "REVG"})
+        images.update.reset_mock()
+        self.db.delete_item_images(["a" * 32])
+        images.update.assert_called_once_with({"a" * 32: None})  # Firebase에서 null은 삭제
+        self.db.db.child.assert_called_with("item_images")
 
 
 if __name__ == "__main__":
