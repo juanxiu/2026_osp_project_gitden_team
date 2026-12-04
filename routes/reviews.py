@@ -17,10 +17,11 @@ import uuid
 from collections import Counter
 from datetime import datetime
 from math import ceil
+from urllib.parse import quote
 
-from flask import Blueprint, current_app, redirect, render_template, request, session, url_for
+from flask import Blueprint, current_app, jsonify, redirect, render_template, request, session, url_for
 
-from review_db import ReviewDB
+from review_db import ReviewDB, legacy_id, product_key
 
 reviews_bp = Blueprint("reviews", __name__)
 DB = ReviewDB()
@@ -29,10 +30,14 @@ DB = ReviewDB()
 # 팀원 라우트 이름이 정해지면 여기만 바꾸기. 리뷰 화면 3개의 링크 모두 바뀜.
 LINKS = {
     "product_list": "/",
-    "product_detail": "/templates/product_detail.html",  # ?product=<상품ID>가 뒤에 붙어요
+    # 상품 파트(products Blueprint)가 등록돼 있으면 그쪽 주소(/products/<상품 이름>)를 쓰고,
+    # 아직 없으면 아래 정적 화면 주소를 씀. (product_detail_url, review_template_values 참고)
+    "product_detail": "/templates/product_detail.html",  # ?product=<영문 ID>가 뒤에 붙음
     "login": "/login",
     "logout": "/logout",
     "roulette": "/roulette",
+    "room": "/room",
+    "product_register": "/templates/product_register.html",
 }
 SESSION_USER_KEY = "id"  # 로그인 담당이 session에 아이디를 넣는 이름
 
@@ -78,6 +83,18 @@ def static_url(path):
     return url_for("static", filename=path)
 
 
+def has_route(endpoint):
+    """다른 팀원의 Blueprint가 app.py에 등록돼 있는지 확인"""
+    return endpoint in current_app.view_functions
+
+
+def product_detail_url(name):
+    """상품 상세 주소: 상품 파트가 연결돼 있으면 /products/<상품 이름>, 아니면 예전 정적 화면"""
+    if has_route("products.detail"):
+        return url_for("products.detail", product_id=name)
+    return f"{LINKS['product_detail']}?product={quote(legacy_id(name))}"
+
+
 def product_view(product_id, product):
     return {
         "id": product_id,
@@ -86,7 +103,7 @@ def product_view(product_id, product):
         "price": product.get("price", ""),
         "category": product.get("category", "작품"),
         "image": static_url(product.get("image", "")),
-        "detail_url": f"{LINKS['product_detail']}?product={product_id}",
+        "detail_url": product_detail_url(product_id),
     }
 
 
@@ -163,7 +180,10 @@ def not_found_page():
 @reviews_bp.context_processor
 def review_template_values():
     """리뷰 템플릿 어디서나 쓸 수 있는 값"""
-    return {"links": LINKS, "login_user": current_user()}
+    links = dict(LINKS)
+    if has_route("products.register"):
+        links["product_register"] = url_for("products.register")
+    return {"links": links, "login_user": current_user()}
 
 
 # 이전 상품 화면에서 쓰던 주소도 저장된 리뷰와 실제 작성 폼으로 연결한다.
@@ -182,7 +202,7 @@ def legacy_write():
 # ---------- 리뷰 목록 ----------
 @reviews_bp.route("/reviews")
 def reviews():
-    product_id = request.args.get("product", "")
+    product_id = product_key(request.args.get("product"))  # 영문 ID로 와도 상품 이름으로
     product = load_product(product_id)
     if product is None:
         return not_found_page()
@@ -253,7 +273,7 @@ def render_write(product, form=None, errors=None, status=200):
 
 @reviews_bp.route("/reg_review")
 def reg_review():
-    product_id = request.args.get("product", "")
+    product_id = product_key(request.args.get("product"))  # 영문 ID로 와도 상품 이름으로
     product = load_product(product_id)
     if product is None:
         return not_found_page()
@@ -295,7 +315,7 @@ def save_photos(files):
 
 @reviews_bp.route("/submit_review", methods=["POST"])
 def submit_review():
-    product_id = request.form.get("product_id", "")
+    product_id = product_key(request.form.get("product_id"))
     product = load_product(product_id)
     if product is None:
         return not_found_page()
@@ -346,6 +366,7 @@ def submit_review():
         "img_paths": save_photos(photos),
         "created_at": datetime.now().isoformat(timespec="seconds"),
     })
+    DB.give_ticket(user_id)  # 리뷰 미션 보상: 룰렛 뽑기권 1장
 
     # 저장 후에는 다른 주소로 보내서(새로고침해도 다시 저장되지 않게) 완료 모달을 띄움.
     return redirect(url_for("reviews.reg_review", product=product_id, done=review_id) + "#review-done")
@@ -357,7 +378,7 @@ def review_detail(review_id):
     review = DB.get_review(review_id)
     if review is None:
         return not_found_page()
-    product_id = review.get("product_id", "")
+    product_id = product_key(review.get("product_id"))
     product = DB.get_product(product_id)
     product = product_view(product_id, product) if product else None
 
@@ -381,6 +402,22 @@ def review_detail(review_id):
     )
 
 
+# ---------- 다른 화면에서 쓰는 리뷰 요약 ----------
+@reviews_bp.app_template_global("review_count")
+def review_count(product):
+    """다른 팀원 템플릿에서 실제 리뷰 수를 쓸 때: {{ review_count(product.id) }}"""
+    return len(DB.get_reviews(product_key(product)))
+
+
+@reviews_bp.get("/api/reviews/summary")
+def review_summary():
+    """상품 상세의 '리뷰 N' 숫자처럼 다른 화면에서 실제 리뷰 수를 쓸 때 부르는 주소
+    예) /api/reviews/summary?product=linen → {"count": 3, "average": 4.7}"""
+    product_id = product_key(request.args.get("product"))
+    summary = summarize(DB.get_reviews(product_id)) if product_id else summarize([])
+    return jsonify(count=summary["total"], average=summary["average"])
+
+
 # ---------- 도움돼요 ----------
 @reviews_bp.route("/reviews/<review_id>/helpful", methods=["POST"])
 def helpful(review_id):
@@ -391,6 +428,6 @@ def helpful(review_id):
     if not back.startswith("/") or back.startswith("//"):  # 다른 사이트로 보내는 주소는 막음
         back = url_for("reviews.review_detail", review_id=review_id)
     if not current_user():
-        return redirect(url_for("reviews.reviews", product=review.get("product_id", "")) + "#login-required")
+        return redirect(url_for("reviews.reviews", product=product_key(review.get("product_id"))) + "#login-required")
     DB.toggle_helpful(review_id, current_user())
     return redirect(back)

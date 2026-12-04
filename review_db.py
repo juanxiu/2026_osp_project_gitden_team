@@ -3,31 +3,57 @@
 
 팀 공통 database.py와 따로 둔 리뷰 전용 파일
 - 리뷰 저장 위치:   review/<push로 자동 생성된 ID>
-- 상품 정보 위치:   item/<상품 ID>                   (상품 담당이 저장한 값을 읽기만 함)
+- 뽑기권 저장 위치: user/<아이디>/roulette_tickets   (룰렛 파트와 같이 쓰는 값, 리뷰를 쓰면 +1)
+- 상품 정보 위치:   item/<상품 이름>                  (상품 파트가 저장한 값을 읽기만 함)
+
+상품은 상품 파트(feat/product-backend)와 같이 "상품 이름"으로 구분한다.
+예전 화면에서 쓰던 영문 ID(linen 등)로 들어와도 상품 이름으로 바꿔서 처리한다.
 """
 import re
 
-from database import database_root
+from database import TICKET_FIELD, database_root
 
 # Firebase 키에 쓸 수 없는 글자: . $ # [ ] /
 _SAFE_KEY = re.compile(r"^[^.$#\[\]/]+$")
 
-# 상품 담당의 DB 연결 전까지 쓰는 예시 상품 (static/js/product-preview.js와 같은 값)
-# item/<상품 ID>에 상품이 저장되면 그 값을 먼저 쓰고, 없을 때만 아래 값을 씀.
+# 상품이 아직 DB(item/<상품 이름>)에 없을 때 쓰는 예시 작품
+# 상품 파트의 seed_products.py와 같은 작품이고, DB에 같은 이름의 상품이 있으면 DB 값을 먼저 씀.
 SAMPLE_PRODUCTS = {
-    "flower-keyring": {"name": "뜨개 꽃 키링", "seller": "ewha_creator02", "price": "8,000원", "category": "키링", "image": "images/product_1.jpeg"},
-    "linen": {"name": "린넨 스트링 파우치", "seller": "linen_sori", "price": "16,000원", "category": "파우치", "image": "images/product-list/linen.png"},
-    "vase": {"name": "백유 미니 화병", "seller": "clay_onu", "price": "15,000원", "category": "도자기", "image": "images/product-list/vase.png"},
-    "bookmark": {"name": "책장 그림 책갈피", "seller": "paper_momo", "price": "4,500원", "category": "문구", "image": "images/product-list/bookmark.png"},
-    "postcard": {"name": "식물 드로잉 엽서", "seller": "slow_post", "price": "6,000원", "category": "문구", "image": "images/product-list/postcard.png"},
-    "sunflower": {"name": "뜨개 해바라기 키링", "seller": "thread_sun", "price": "12,000원", "category": "키링", "image": "images/product-list/sunflower.png"},
-    "beads": {"name": "청록 비즈 팔찌", "seller": "maker_bora", "price": "9,000원", "category": "액세서리", "image": "images/product-list/beads.png"},
+    "뜨개 꽃 키링": {"legacy_id": "flower-keyring", "seller": "ewha_creator02", "price": 8000, "category": "키링", "img_path": "static/images/product_1.jpeg"},
+    "린넨 스트링 파우치": {"legacy_id": "linen", "seller": "linen_sori", "price": 16000, "category": "파우치", "img_path": "static/images/product-list/linen.png"},
+    "백유 미니 화병": {"legacy_id": "vase", "seller": "clay_onu", "price": 15000, "category": "도자기", "img_path": "static/images/product-list/vase.png"},
+    "책장 그림 책갈피": {"legacy_id": "bookmark", "seller": "paper_momo", "price": 4500, "category": "문구", "img_path": "static/images/product-list/bookmark.png"},
+    "식물 드로잉 엽서": {"legacy_id": "postcard", "seller": "slow_post", "price": 6000, "category": "문구", "img_path": "static/images/product-list/postcard.png"},
+    "뜨개 해바라기 키링": {"legacy_id": "sunflower", "seller": "thread_sun", "price": 12000, "category": "키링", "img_path": "static/images/product-list/sunflower.png"},
+    "청록 비즈 팔찌": {"legacy_id": "beads", "seller": "maker_bora", "price": 9000, "category": "액세서리", "img_path": "static/images/product-list/beads.png"},
 }
+# 영문 ID → 상품 이름 (상품 파트의 LEGACY_IDS와 같은 값)
+LEGACY_IDS = {info["legacy_id"]: name for name, info in SAMPLE_PRODUCTS.items()}
 
 
 def is_safe_key(value):
     """주소로 들어온 값을 Firebase 경로에 넣어도 되는지 확인"""
     return isinstance(value, str) and bool(_SAFE_KEY.match(value))
+
+
+def product_key(value):
+    """주소의 ?product= 값을 상품 이름으로 바꿈 (linen → 린넨 스트링 파우치, 이름은 그대로)"""
+    value = (value or "").strip()
+    return LEGACY_IDS.get(value, value)
+
+
+def legacy_id(name):
+    """상품 이름 → 예전 영문 ID (없으면 이름 그대로)"""
+    return SAMPLE_PRODUCTS.get(name, {}).get("legacy_id", name)
+
+
+def format_price(price):
+    """8000 → "8,000원" (이미 글자로 저장된 가격은 그대로)"""
+    if isinstance(price, (int, float)):
+        return f"{int(price):,}원"
+    if isinstance(price, str) and price.isdigit():
+        return f"{int(price):,}원"
+    return price or ""
 
 
 class ReviewDB:
@@ -39,13 +65,15 @@ class ReviewDB:
         """리뷰 하나를 저장하고 자동 생성된 리뷰 ID를 돌려줌"""
         return self.root.child("review").push(data).key
 
-    def get_reviews(self, product_id=None):
-        """[(리뷰 ID, 리뷰 정보), ...]를 최신순으로 돌려줌. product_id를 주면 그 작품 리뷰만."""
+    def get_reviews(self, product_name=None):
+        """[(리뷰 ID, 리뷰 정보), ...]를 최신순으로 돌려줌. 상품 이름을 주면 그 작품 리뷰만.
+        예전에 영문 ID(linen 등)로 저장된 리뷰도 같은 작품으로 함께 보여 줌."""
         reviews = self.root.child("review").get() or {}
+        names = None if product_name is None else {product_name, legacy_id(product_name)}
         result = [
             (review_id, review)
             for review_id, review in reviews.items()
-            if isinstance(review, dict) and (product_id is None or review.get("product_id") == product_id)
+            if isinstance(review, dict) and (names is None or review.get("product_id") in names)
         ]
         result.sort(key=lambda item: item[1].get("created_at", ""), reverse=True)
         return result
@@ -68,18 +96,35 @@ class ReviewDB:
         ref.set(True)
         return True
 
-    # ---------- 상품 (읽기만) ----------
-    def get_product(self, product_id):
-        """리뷰 화면에 보여 줄 상품 정보. 없는 상품이면 None."""
-        if not is_safe_key(product_id):
+    # ---------- 뽑기권 (리뷰 미션 보상) ----------
+    def give_ticket(self, user_id, amount=1):
+        """리뷰를 쓰면 룰렛 뽑기권을 amount장 더함. 룰렛 파트가 같은 값을 읽고 차감함."""
+        if not is_safe_key(user_id):
             return None
-        item = self.root.child("item").child(product_id).get()
-        if isinstance(item, dict):
-            return {
-                "name": item.get("name", product_id),
-                "seller": item.get("seller", ""),
-                "price": item.get("price", ""),
-                "category": item.get("category", "작품"),
-                "image": item.get("img_path") or item.get("image") or "",
-            }
-        return SAMPLE_PRODUCTS.get(product_id)
+
+        def add(current):
+            return (current if type(current) is int and current > 0 else 0) + amount
+
+        return self.root.child("user").child(user_id).child(TICKET_FIELD).transaction(add)
+
+    # ---------- 상품 (읽기만) ----------
+    def get_product(self, name):
+        """리뷰 화면에 보여 줄 상품 정보. 없는 상품이면 None.
+        상품 파트가 item/<상품 이름>에 저장한 칸(seller, price, category, img_path, img_paths)을 읽음."""
+        if not is_safe_key(name):
+            return None
+        item = self.root.child("item").child(name).get()
+        if not isinstance(item, dict):
+            item = SAMPLE_PRODUCTS.get(name)
+        if not isinstance(item, dict):
+            return None
+        images = item.get("img_paths") or ([item["img_path"]] if item.get("img_path") else [])
+        if isinstance(images, dict):  # Firebase가 리스트를 dict로 돌려줄 때
+            images = [images[key] for key in sorted(images, key=int)]
+        return {
+            "name": name,
+            "seller": item.get("seller", ""),
+            "price": format_price(item.get("price")),
+            "category": item.get("category") or "작품",
+            "image": images[0] if images else "",
+        }

@@ -24,11 +24,15 @@
           <a href="#">{{ icon("heart") }}관심</a>
           <a href="#">{{ icon("user") }}내 정보</a>
           <a href="#">{{ icon("cart") }}장바구니</a>
+          {% if login_user %}
+          <a href="{{ links.room }}" class="text-link">내 방</a>
+          <span class="user-name">{{ login_user }} 님</span>
+          {% endif %}
           <span class="divider"></span>
           {% if login_user %}
-          <a href="{{ links.logout }}">로그아웃</a>
+          <a href="{{ links.logout }}" class="text-link">로그아웃</a>
           {% else %}
-          <a href="{{ links.login }}">로그인</a>
+          <a href="{{ links.login }}" class="text-link">로그인</a>
           {% endif %}
         </nav>
       </div>
@@ -39,7 +43,9 @@
           <a href="{{ links.product_list }}" class="active">추천 작품</a>
           <a href="#">주제별 모음</a>
           <a href="#">아티클</a>
+          <a href="{{ links.roulette }}">오늘의 룰렛</a>
         </nav>
+        <a href="{{ links.product_register }}" class="header-register">상품 등록</a>
       </div>
     </div>
   </header>
