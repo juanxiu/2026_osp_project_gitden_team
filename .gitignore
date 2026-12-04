@@ -1,13 +1,15 @@
-# Firebase 키는 절대 올리지 않는다.
-backend/authentication/serviceAccountKey.json
-backend/authentication/*.json
+# Firebase 비밀 키: 절대 올리지 않아요
+authentication/
 
-# 로컬 실행용 데이터와 업로드한 사진
-backend/data/
-static/uploads/
-
+# 가상환경 · 파이썬 캐시
+venv/
+.venv/
 __pycache__/
 *.pyc
-.venv/
-venv/
 .pytest_cache/
+
+# 사용자가 올린 사진 (각자 컴퓨터에만 저장돼요)
+static/uploads/
+
+# 리뷰 파트 로컬 테스트용 실행 파일
+run_review_local.py

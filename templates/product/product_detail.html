@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/market-header.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/product-header.css') }}" />
     <script src="{{ url_for('static', filename='js/product-detail.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/catalog-account.js') }}" defer></script>
   </head>
   <body data-product-page="detail">
     {% include "product/market_header.html" %}
@@ -145,7 +146,7 @@
                 </svg>
               </a>
               {% if product.commission %}
-              <a class="pg-btn pg-btn--outline pg-btn--lg" href="/commission_request.html?product={{ product.id | urlencode }}">
+              <a class="pg-btn pg-btn--outline pg-btn--lg" href="{{ links.commission }}">
                 커미션 신청하기
               </a>
               {% endif %}
@@ -182,8 +183,8 @@
                 {% else %}아직 등록된 리뷰가 없어요.{% endif %}
               </p>
               <div class="pg-review-actions">
-                <a class="pg-btn pg-btn--outline" href="/review_list.html?product={{ product.id | urlencode }}">리뷰 목록 보기</a>
-                <a class="pg-btn pg-btn--dark" href="/review_write.html?product={{ product.id | urlencode }}">리뷰 작성</a>
+                <a class="pg-btn pg-btn--outline" href="{{ links.reviews }}">리뷰 목록 보기</a>
+                <a class="pg-btn pg-btn--dark" href="{{ links.write_review }}">리뷰 작성</a>
               </div>
             </div>
 
@@ -299,7 +300,7 @@
             <p>구매하기와 관심 담기는 로그인 후 이용할 수 있어요.</p>
             <div class="pg-modal-btns">
               <a class="pg-btn pg-btn--outline" href="#">취소</a>
-              <a class="pg-btn pg-btn--dark" href="/templates/login.html">로그인하기</a>
+              <a class="pg-btn pg-btn--dark" href="{{ login_url }}">로그인하기</a>
             </div>
           </div>
         </div>

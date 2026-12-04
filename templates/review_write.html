@@ -1,0 +1,185 @@
+{% extends "review_base.html" %}
+{% from "review_icons.html" import icon %}
+{% block title %}리뷰 작성{% endblock %}
+
+{% block content %}
+      <nav class="breadcrumb" aria-label="현재 위치">
+        <a href="{{ links.product_list }}">홈</a>
+        {{ icon("right", "icon-sm") }}
+        <a href="{{ product.detail_url }}">{{ product.name }}</a>
+        {{ icon("right", "icon-sm") }}
+        <a href="{{ list_url }}">리뷰 목록</a>
+        {{ icon("right", "icon-sm") }}
+        <span class="current">리뷰 작성</span>
+      </nav>
+
+      <div class="page-title">
+        <h1>리뷰 작성</h1>
+        <p>작품을 받아 본 경험을 다른 구매자와 작가에게 들려주세요.</p>
+      </div>
+
+      <div class="write-layout">
+        <!-- 리뷰 작성 폼: 입력값을 서버(submit_review)에서 검사
+             빠진 항목이 있으면 빨간 안내 글씨와 함께 이 화면이 다시 보이고, 입력한 내용은 그대로 남음 -->
+        <form class="write-form" action="{{ url_for('reviews.submit_review') }}" method="post" enctype="multipart/form-data">
+          <input type="hidden" name="product_id" value="{{ product.id }}">
+
+          {% if errors %}
+          <div class="error-notice" role="alert">
+            <strong>리뷰를 등록하지 못했어요</strong>
+            <p>안내가 표시된 항목을 확인한 뒤 다시 등록해 주세요.</p>
+          </div>
+          {% endif %}
+
+          <!-- 리뷰 대상 작품 -->
+          <div class="order-card">
+            <img src="{{ product.image }}" alt="{{ product.name }}">
+            <div class="info">
+              <p class="seller">@{{ product.seller }}</p>
+              <p class="name">{{ product.name }}</p>
+              <p class="option">{{ product.price }}</p>
+            </div>
+          </div>
+
+          <!-- 별점 (5점부터 거꾸로 놓아야 CSS로 왼쪽 별까지 칠해짐) -->
+          <fieldset class="field">
+            <legend>작품은 어떠셨나요? <span class="required">필수</span></legend>
+            <div class="rating-field">
+              <div class="rating-input" role="radiogroup" aria-label="별점">
+                {% for score in [5, 4, 3, 2, 1] %}
+                <input class="visually-hidden" type="radio" id="star{{ score }}" name="rating" value="{{ score }}"{% if form.rating == score|string %} checked{% endif %}>
+                <label for="star{{ score }}" title="{{ score }}점"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z"/></svg></label>
+                {% endfor %}
+              </div>
+              <div class="rating-text">
+                <strong>별점을 선택해 주세요</strong>
+                <span>별을 눌러 1~5점 중에서 골라 주세요.</span>
+              </div>
+            </div>
+            {% if errors.rating %}<p class="error-text">{{ errors.rating }}</p>{% endif %}
+          </fieldset>
+
+          <!-- 세부 평가 -->
+          <fieldset class="field">
+            <legend>세부 평가 <span class="required">필수</span><span class="optional">항목마다 하나씩 골라 주세요</span></legend>
+            {% for name, label, options in detail_options %}
+            <div class="choice-row">
+              <span class="row-label">{{ label }}</span>
+              <div class="segmented{% if errors.detail and not form[name] %} is-error{% endif %}" role="radiogroup" aria-label="{{ label }}">
+                {% for option in options %}
+                <input class="visually-hidden" type="radio" id="{{ name }}{{ loop.index }}" name="{{ name }}" value="{{ option }}"{% if form[name] == option %} checked{% endif %}>
+                <label for="{{ name }}{{ loop.index }}">{{ option }}</label>
+                {% endfor %}
+              </div>
+            </div>
+            {% endfor %}
+            {% if errors.detail %}<p class="error-text">{{ errors.detail }}</p>{% endif %}
+          </fieldset>
+
+          <!-- 키워드 -->
+          <fieldset class="field">
+            <legend>이런 점이 좋았어요 <span class="optional">선택 · 최대 3개</span></legend>
+            <div class="keyword-choices">
+              {% for keyword in keywords %}
+              <input class="visually-hidden" type="checkbox" id="kw{{ loop.index }}" name="keywords" value="{{ keyword }}"{% if keyword in form.keywords %} checked{% endif %}>
+              <label for="kw{{ loop.index }}">{{ keyword }}</label>
+              {% endfor %}
+            </div>
+            {% if errors.keywords %}<p class="error-text">{{ errors.keywords }}</p>
+            {% else %}<p class="help">마음에 든 점을 최대 3개까지 골라 주세요.</p>{% endif %}
+          </fieldset>
+
+          <!-- 제목 -->
+          <div class="field">
+            <label class="field-title" for="title">리뷰 제목 <span class="required">필수</span></label>
+            <div class="input-box{% if errors.title %} is-error{% endif %}">
+              <input type="text" id="title" name="title" maxlength="100" placeholder="예: 실물 색감이 사진이랑 똑같아요" value="{{ form.title }}">
+              <span class="counter">최대 100자</span>
+            </div>
+            {% if errors.title %}<p class="error-text">{{ errors.title }}</p>{% endif %}
+          </div>
+
+          <!-- 내용 -->
+          <div class="field">
+            <label class="field-title" for="content">리뷰 내용 <span class="required">필수</span></label>
+            <div class="textarea-box{% if errors.content %} is-error{% endif %}">
+              <textarea id="content" name="content" maxlength="2000" placeholder="작품의 색감, 크기, 마감은 어땠나요?&#10;다른 구매자에게 도움이 되도록 자세히 적어 주세요.">{{ form.content }}</textarea>
+              <div class="textarea-foot"><span>20자 이상 써 주세요</span><span>최대 2,000자</span></div>
+            </div>
+            {% if errors.content %}<p class="error-text">{{ errors.content }}</p>{% endif %}
+          </div>
+
+          <!-- 사진 -->
+          <div class="field">
+            <p class="field-title">사진 첨부 <span class="optional">선택 · 최대 5장</span></p>
+            <label class="upload" for="photos">
+              {{ icon("camera") }}
+              사진 추가
+              <small>최대 5장</small>
+            </label>
+            <input class="visually-hidden" type="file" id="photos" name="photos" accept="image/jpeg,image/png,image/webp" multiple>
+            {% if errors.photos %}<p class="error-text">{{ errors.photos }}</p>
+            {% elif errors %}<p class="error-text">보안상 사진은 다시 선택해 주세요.</p>
+            {% else %}<p class="help">JPG, PNG, WebP · 장당 5MB까지 · 사진 리뷰는 다른 구매자에게 더 큰 도움이 돼요</p>{% endif %}
+          </div>
+
+          <div class="form-actions">
+            <a href="#leave-confirm" class="btn">취소</a>
+            <button type="submit" class="btn btn-dark">리뷰 등록하기</button>
+          </div>
+        </form>
+
+        <!-- 오른쪽 안내 -->
+        <aside class="guide">
+          <div class="guide-box">
+            <h2>{{ icon("info") }}리뷰 작성 안내</h2>
+            <ul>
+              <li>{{ icon("check", "icon-sm") }}작품과 관련 없는 내용이나 욕설이 담긴 리뷰는 숨김 처리될 수 있어요.</li>
+              <li>{{ icon("check", "icon-sm") }}등록한 리뷰는 마이페이지 &gt; 내 리뷰에서 고치거나 지울 수 있어요.</li>
+              <li>{{ icon("check", "icon-sm") }}리뷰에 올린 사진은 작품 상세 페이지의 사진 리뷰에도 함께 보여요.</li>
+            </ul>
+          </div>
+          <div class="guide-box guide-tip">
+            <h2>{{ icon("bulb") }}이런 내용이 도움이 돼요</h2>
+            <ul>
+              <li>· 실물 색감이 사진과 같은지</li>
+              <li>· 크기가 생각했던 것과 어땠는지</li>
+              <li>· 선물했다면 받은 사람의 반응</li>
+              <li>· 오래 써 보니 어떤지</li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+{% endblock %}
+
+{% block modals %}
+  <!-- 리뷰 등록 완료 모달: 저장 후 주소 끝이 #review-done이면 보임 -->
+  <div class="modal" id="review-done" role="dialog" aria-modal="true" aria-labelledby="done-title">
+    <div class="modal-box center">
+      <a href="#" class="modal-close" aria-label="닫기">{{ icon("x", "icon", 2) }}</a>
+      <h2 id="done-title">리뷰가 등록되었어요!</h2>
+      <p>가입할 때 받은 뽑기권으로 룰렛을 돌릴 수 있어요.</p>
+      <div class="modal-actions">
+        {% if done_id %}
+        <a href="{{ url_for('reviews.review_detail', review_id=done_id) }}" class="pill">내 리뷰 보기</a>
+        {% else %}
+        <a href="{{ list_url }}" class="pill">리뷰 목록 보기</a>
+        {% endif %}
+        <a href="{{ links.roulette }}" class="pill pill-dark">룰렛 돌리러 가기</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 나가기 확인 모달 ('취소'를 누르면 뜸) -->
+  <div class="modal" id="leave-confirm" role="dialog" aria-modal="true" aria-labelledby="leave-title">
+    <div class="modal-box">
+      <a href="#" class="modal-close" aria-label="닫기">{{ icon("x", "icon", 2) }}</a>
+      <h2 id="leave-title">작성 중인 리뷰가 사라져요</h2>
+      <p>지금 나가면 입력한 별점과 내용, 사진이<br>저장되지 않아요.</p>
+      <div class="modal-actions">
+        <a href="#" class="pill">계속 작성하기</a>
+        <a href="{{ list_url }}" class="pill pill-dark">나가기</a>
+      </div>
+    </div>
+  </div>
+{% endblock %}

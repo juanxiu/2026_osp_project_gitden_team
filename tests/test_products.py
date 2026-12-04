@@ -1,0 +1,382 @@
+"""상품 파트 테스트 (상품 등록 · 등록 결과 · 상품 상세)
+
+    python -m unittest discover tests
+
+Firebase 대신 메모리 저장소를 쓰고, 로그인은 실제 /signup · /login 화면을 거친다.
+"""
+import io
+import os
+import shutil
+import tempfile
+import threading
+import unittest
+from functools import partial
+from unittest.mock import Mock, patch
+from urllib.parse import quote, quote_plus, unquote
+
+from firebase_admin.db import Reference
+
+from database import DBhandler
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 64
+
+
+class MemoryUsers:
+    """routes/auth.py가 쓰는 회원 저장소 대역 (tests/test_catalog_login.py와 같은 모양)"""
+
+    def __init__(self):
+        self.users = {}
+
+    def user_exists(self, user_id):
+        return user_id in self.users
+
+    def insert_user(self, user_id, pw_hash, email, phone):
+        if self.user_exists(user_id):
+            return False
+        self.users[user_id] = {"id": user_id, "pw": pw_hash}
+        return True
+
+    def claim_signup_gift(self, user_id):
+        return False
+
+    def get_user(self, user_id):
+        return self.users.get(user_id)
+
+
+class MemoryItems:
+    """item/<상품 이름> 저장소 대역. 확인과 저장을 한 잠금 안에서 해서 Firebase 트랜잭션처럼 동작한다."""
+
+    def __init__(self):
+        self.items = {}
+        self.lock = threading.Lock()
+
+    def get_item_byname(self, name):
+        return self.items.get(name)
+
+    def item_duplicate_check(self, name):
+        return name not in self.items
+
+    def insert_item(self, name, item_info):
+        with self.lock:
+            if name in self.items:
+                return False
+            self.items[name] = item_info
+            return True
+
+    def get_items(self):
+        return dict(self.items)
+
+
+class ProductPageTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # 각 파트 모듈은 import할 때 Firebase를 연다. (tests/test_catalog_login.py와 같은 방식)
+        with patch("database.DBhandler"), patch("review_db.ReviewDB"):
+            from app import app
+        cls.app = app
+
+    def setUp(self):
+        self.client = self.app.test_client()
+        self.users = MemoryUsers()
+        self.items = MemoryItems()
+        for target, fake in [("routes.auth.DB", self.users), ("routes.products.DB", self.items)]:
+            patcher = patch(target, new=fake)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        # 올린 사진은 임시 폴더에 저장한다.
+        self.static_dir = tempfile.mkdtemp()
+        old_static = self.app.static_folder
+        self.app.static_folder = self.static_dir
+        self.addCleanup(setattr, self.app, "static_folder", old_static)
+        self.addCleanup(shutil.rmtree, self.static_dir, True)
+
+    # ---------- 도움 함수 ----------
+
+    def login(self, user_id="ewha_knit01"):
+        password = "a-demo-password-123"
+        self.client.post("/signup", data={"id": user_id, "pw": password, "pw_confirm": password,
+                                          "email": "demo@example.test"})
+        response = self.client.post("/login", data={"id": user_id, "pw": password})
+        self.assertEqual(response.status_code, 302)
+
+    def form(self, **overrides):
+        data = {
+            "product_name": "코바늘 컵받침",
+            "price": "7000",
+            "address": "이화여자대학교 아산공학관",
+            "address_detail": "1층 로비",
+            "lat": "37.56653",
+            "lng": "126.94843",
+            "status": "새 상품",
+            "description": "면사로 뜬 컵받침이에요.\n두 장 한 세트예요.",
+            "commission": "1",
+            "picture": [(io.BytesIO(PNG), "a.png"), (io.BytesIO(JPEG), "b.jpg")],
+        }
+        data.update(overrides)
+        return data
+
+    def post(self, **overrides):
+        return self.client.post("/products", data=self.form(**overrides), content_type="multipart/form-data")
+
+    @staticmethod
+    def created_name(response):
+        """등록 후 이동한 주소(/item/<상품 이름>/result)에서 상품 이름을 꺼낸다."""
+        return unquote(response.location.split("/")[2])
+
+    # ---------- 리뷰 1: 한 서버에서 로그인 -> 상품 등록 ----------
+
+    def test_login_and_product_register_run_on_the_same_app(self):
+        self.assertEqual(self.client.get("/login").status_code, 200)
+        self.login()
+        page = self.client.get("/products/new").get_data(as_text=True)
+        self.assertIn('value="ewha_knit01"', page)  # 판매자 ID = 로그인한 아이디
+        self.assertNotIn("pg-modal is-open", page)
+
+        response = self.post()
+        self.assertEqual(response.status_code, 303)
+        self.assertEqual(response.location, f"/item/{quote('코바늘 컵받침')}/result")
+        self.assertEqual(self.items.items["코바늘 컵받침"]["seller"], "ewha_knit01")
+        result = self.client.get(response.location).get_data(as_text=True)
+        self.assertIn("7,000원", result)
+
+    def test_register_needs_login(self):
+        page = self.client.get("/products/new").get_data(as_text=True)
+        self.assertIn("pg-modal is-open", page)
+        self.assertIn('href="/login"', page)
+        response = self.post()
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(self.items.items, {})
+
+    def test_seller_comes_from_login_not_from_the_form(self):
+        self.login("real_seller")
+        self.post(seller_id="someone_else")
+        self.assertEqual(self.items.items["코바늘 컵받침"]["seller"], "real_seller")
+
+    # ---------- 리뷰 2: 등록 주소 · 예시 별칭 · 저장된 상품 이름 구분 ----------
+
+    def test_product_named_new_opens_its_own_detail(self):
+        self.login()
+        response = self.post(product_name="new")
+        self.assertEqual(response.location, "/item/new/result")
+        result = self.client.get("/item/new/result").get_data(as_text=True)
+        detail_link = 'href="/item/new"'
+        self.assertIn(detail_link, result)
+        detail = self.client.get("/item/new")
+        self.assertEqual(detail.status_code, 200)
+        self.assertIn("pg-price", detail.get_data(as_text=True))
+        self.assertIn("data-product-form", self.client.get("/products/new").get_data(as_text=True))
+
+    def test_sample_alias_names_cannot_be_registered(self):
+        self.login()
+        for alias in ["linen", "vase", "flower-keyring"]:
+            response = self.post(product_name=alias)
+            self.assertEqual(response.status_code, 400, alias)
+            self.assertIn("예시 상품 주소로 쓰이고 있어요", response.get_data(as_text=True))
+        self.assertEqual(self.items.items, {})
+
+    def test_detail_links_pass_the_saved_name_to_reviews_and_commission(self):
+        self.login()
+        self.post(product_name="린넨 파우치 새 버전")
+        page = self.client.get(f"/item/{quote('린넨 파우치 새 버전')}").get_data(as_text=True)
+        self.assertIn(f"/reviews?product={quote_plus('린넨 파우치 새 버전')}", page)
+        self.assertIn(f"/reg_review?product={quote_plus('린넨 파우치 새 버전')}", page)
+        self.assertIn(f"/commission/{quote('린넨 파우치 새 버전')}", page)
+
+    def test_old_detail_link_prefers_saved_item_then_sample_alias(self):
+        self.login()
+        self.post(product_name="수제 소이 캔들")
+        location = self.client.get(f"/templates/product_detail.html?product={quote('수제 소이 캔들')}").location
+        self.assertEqual(unquote(location), "/item/수제 소이 캔들")
+        location = self.client.get("/templates/product_detail.html?product=linen").location
+        self.assertEqual(unquote(location), "/item/린넨 스트링 파우치")
+
+    # ---------- 리뷰 3: 같은 이름 동시 등록 ----------
+
+    def test_concurrent_registrations_keep_the_first_product(self):
+        self.login("first_seller")
+        other = self.app.test_client()
+        password = "a-demo-password-123"
+        other.post("/signup", data={"id": "second_seller", "pw": password, "pw_confirm": password,
+                                    "email": "b@example.test"})
+        other.post("/login", data={"id": "second_seller", "pw": password})
+
+        # 두 요청이 모두 중복 확인을 통과한 뒤 저장하는 순서를 만든다.
+        barrier = threading.Barrier(2)
+        original_check = self.items.item_duplicate_check
+
+        def slow_check(name):
+            result = original_check(name)
+            barrier.wait(timeout=5)
+            return result
+
+        responses = {}
+        with patch.object(self.items, "item_duplicate_check", side_effect=slow_check):
+            def send(key, client):
+                with self.app.app_context():
+                    responses[key] = client.post("/products", data=self.form(),
+                                                 content_type="multipart/form-data")
+            threads = [threading.Thread(target=send, args=("a", self.client)),
+                       threading.Thread(target=send, args=("b", other))]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+
+        codes = sorted(response.status_code for response in responses.values())
+        self.assertEqual(codes, [303, 409])
+        winner = next(key for key, response in responses.items() if response.status_code == 303)
+        saved = self.items.items["코바늘 컵받침"]
+        self.assertEqual(saved["seller"], "first_seller" if winner == "a" else "second_seller")
+        # 진 쪽이 올린 사진은 지운다.
+        uploads = os.listdir(os.path.join(self.static_dir, "uploads"))
+        self.assertEqual(len(uploads), 2)
+
+    def test_sequential_duplicate_is_409(self):
+        self.login()
+        self.assertEqual(self.post().status_code, 303)
+        response = self.post()
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("이미 등록된 상품명이에요", response.get_data(as_text=True))
+
+    # ---------- 등록 검사 ----------
+
+    def test_invalid_fields_show_errors_under_each_field(self):
+        self.login()
+        cases = [
+            ("product_name", "", "제목을 입력해 주세요."),
+            ("price", "-5", "0 이상의 숫자"),
+            ("price", "99999999", "1,000만 원 이하"),
+            ("status", "중고", "상품 상태를 골라 주세요."),
+            ("lat", "37.70", "캠퍼스 밖"),
+            ("description", "", "상품 설명을 입력해 주세요."),
+            ("product_name", "머그 v1.0", "쓸 수 없어요"),
+        ]
+        for field, value, message in cases:
+            with self.subTest(field=field, value=value):
+                response = self.post(**{field: value})
+                page = response.get_data(as_text=True)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(message, page)
+                self.assertIn("사진을 다시 선택해 주세요.", page)
+        self.assertEqual(self.items.items, {})
+
+    def test_invalid_pictures(self):
+        self.login()
+        cases = [
+            ([], "사진을 1장 이상"),
+            ([(io.BytesIO(PNG), f"{i}.png") for i in range(6)], "최대 5장"),
+            ([(io.BytesIO(PNG), "a.gif")], "JPG, PNG, WebP"),
+            ([(io.BytesIO(b"not an image at all"), "fake.png")], "사진으로 읽을 수 없어요"),
+            ([(io.BytesIO(PNG + b"\x00" * (5 * 1024 * 1024)), "big.png")], "5MB 이하"),
+        ]
+        for pictures, message in cases:
+            with self.subTest(message=message):
+                response = self.post(picture=pictures)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(message, response.get_data(as_text=True))
+
+    def test_saved_fields_and_detail_page(self):
+        self.login()
+        self.post()
+        saved = self.items.items["코바늘 컵받침"]
+        self.assertEqual(saved["addr"], "이화여자대학교 아산공학관")
+        self.assertEqual(saved["addr_detail"], "1층 로비")
+        self.assertEqual((saved["lat"], saved["lng"]), (37.56653, 126.94843))
+        self.assertIs(saved["commission"], True)
+        self.assertTrue(saved["img_path"].startswith("static/uploads/"))
+        self.assertEqual(saved["img_path"], saved["img_paths"][0])
+        self.assertEqual(len(saved["img_paths"]), 2)
+
+        detail = self.client.get(f"/item/{quote('코바늘 컵받침')}").get_data(as_text=True)
+        self.assertIn("data-detail-map", detail)
+        self.assertIn("커미션 신청하기", detail)
+        self.assertIn("1 / 2", detail)
+
+    def test_without_pin_detail_location_is_not_saved(self):
+        self.login()
+        self.post(lat="", lng="", address_detail="2층 창가", commission="0")
+        saved = self.items.items["코바늘 컵받침"]
+        self.assertNotIn("lat", saved)
+        self.assertNotIn("addr_detail", saved)
+        detail = self.client.get(f"/item/{quote('코바늘 컵받침')}").get_data(as_text=True)
+        self.assertIn("위치를 고르지 않았어요", detail)
+        self.assertNotIn("커미션 신청하기", detail)
+
+    def test_old_item_without_new_fields_still_shows(self):
+        self.items.items["예전 상품"] = {"seller": "old_seller", "price": 12000, "addr": "학관",
+                                       "status": "새 상품", "img_path": "static/uploads/old.jpg"}
+        detail = self.client.get(f"/item/{quote('예전 상품')}").get_data(as_text=True)
+        self.assertIn("12,000원", detail)
+        self.assertIn("/static/uploads/old.jpg", detail)
+
+    def test_too_large_upload_shows_the_product_form_only_for_products(self):
+        self.login()
+        huge = PNG + b"\x00" * (27 * 1024 * 1024)
+        response = self.post(picture=[(io.BytesIO(huge), "huge.png")])
+        self.assertEqual(response.status_code, 413)
+        self.assertIn("사진 용량이 너무 커요", response.get_data(as_text=True))
+
+    def test_user_text_is_escaped(self):
+        self.login()
+        response = self.post(product_name="<img src=x onerror=alert(1)>")
+        page = self.client.get(response.location).get_data(as_text=True)
+        self.assertNotIn("<img src=x onerror=alert(1)>", page)
+
+    def test_missing_product_is_404(self):
+        for url in ["/item/nope", "/item/nope/result", "/api/products/nope"]:
+            self.assertEqual(self.client.get(url).status_code, 404, url)
+
+    def test_api_lists_saved_products_newest_first(self):
+        self.login()
+        self.post(product_name="첫 번째")
+        self.post(product_name="두 번째")
+        data = self.client.get("/api/products").get_json()
+        self.assertEqual([product["name"] for product in data[:2]], ["두 번째", "첫 번째"])
+        self.assertEqual(data[0]["url"], f"/item/{quote('두 번째')}")
+
+
+class ItemTransactionTests(unittest.TestCase):
+    """database.py의 insert_item이 Firebase 트랜잭션 재시도에서 먼저 저장된 상품을 지키는지 확인한다.
+    (tests/test_roulette_rewards.py와 같은 방식)"""
+
+    def setUp(self):
+        self.db = DBhandler.__new__(DBhandler)
+        self.db.db = Mock(spec=Reference)
+        self.item = self.db.db.child.return_value.child.return_value
+
+    def simulate(self, initial, *newer_snapshots):
+        snapshots = iter(newer_snapshots)
+        self.item.get.return_value = initial, "initial-etag"
+        self.item.transaction.side_effect = partial(Reference.transaction, self.item)
+
+        def compare_and_set(expected_etag, candidate):
+            try:
+                return False, next(snapshots), "new-etag"
+            except StopIteration:
+                return True, candidate, "saved-etag"
+
+        self.item.set_if_unchanged.side_effect = compare_and_set
+
+    def test_new_name_is_saved(self):
+        self.simulate(None)
+        self.assertTrue(self.db.insert_item("새 상품", {"seller": "me"}))
+        self.assertEqual(self.item.set_if_unchanged.call_args.args[1], {"seller": "me"})
+
+    def test_name_saved_by_another_request_first_is_kept(self):
+        # 이 요청이 비어 있는 것을 본 뒤, 다른 요청이 먼저 저장했다.
+        self.simulate(None, {"seller": "winner"})
+        self.assertFalse(self.db.insert_item("새 상품", {"seller": "loser"}))
+        self.assertEqual(self.item.set_if_unchanged.call_count, 1)
+
+    def test_existing_name_is_not_written(self):
+        self.simulate({"seller": "winner"})
+        self.assertFalse(self.db.insert_item("새 상품", {"seller": "loser"}))
+        self.item.set_if_unchanged.assert_not_called()
+
+    def test_invalid_key_is_rejected(self):
+        self.assertFalse(self.db.insert_item("a/b", {"seller": "me"}))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,58 @@
+{# 리뷰 화면 3개가 같이 쓰는 틀 (헤더 · 푸터)
+   팀 공통 헤더 템플릿이 생기면 이 파일만 그 템플릿으로 바꾸면 돼요. #}
+{% from "review_icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}리뷰{% endblock %} | 깃든마켓</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/review.css') }}">
+</head>
+<body class="review-page">
+  <!-- ===== 공통 헤더 ===== -->
+  <header class="site-header">
+    <div class="container">
+      <div class="header-top">
+        <a href="{{ links.product_list }}" class="logo">깃든마켓</a>
+        <form class="search" action="{{ links.product_list }}" role="search">
+          <input type="search" name="q" placeholder="머그가 필요한 순간" aria-label="작품 검색">
+          <button type="submit" aria-label="검색">{{ icon("search") }}</button>
+        </form>
+        <div class="popular"><b>2</b> 뜨개 키링 {{ icon("down", "icon-sm") }}</div>
+        <nav class="header-menu" aria-label="내 메뉴">
+          <a href="#">{{ icon("heart") }}관심</a>
+          <a href="#">{{ icon("user") }}내 정보</a>
+          <a href="#">{{ icon("cart") }}장바구니</a>
+          <span class="divider"></span>
+          {% if login_user %}
+          <a href="{{ links.logout }}">로그아웃</a>
+          {% else %}
+          <a href="{{ links.login }}">로그인</a>
+          {% endif %}
+        </nav>
+      </div>
+      <div class="header-bottom">
+        <a href="#" class="all-category">{{ icon("grid") }}전체 카테고리</a>
+        <span class="divider"></span>
+        <nav class="category-nav" aria-label="카테고리">
+          <a href="{{ links.product_list }}" class="active">추천 작품</a>
+          <a href="#">주제별 모음</a>
+          <a href="#">아티클</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block modals %}{% endblock %}
+
+  <!-- ===== 공통 푸터 ===== -->
+  <footer class="site-footer">
+    <div class="container">깃든마켓</div>
+  </footer>
+</body>
+</html>

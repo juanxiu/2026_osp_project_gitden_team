@@ -1,0 +1,178 @@
+{% extends "review_base.html" %}
+{% from "review_icons.html" import icon %}
+{% block title %}{{ product.name }} 리뷰{% endblock %}
+
+{% block content %}
+      <nav class="breadcrumb" aria-label="현재 위치">
+        <a href="{{ links.product_list }}">홈</a>
+        {{ icon("right", "icon-sm") }}
+        <a href="{{ links.product_list }}">작품</a>
+        {{ icon("right", "icon-sm") }}
+        <span>{{ product.category }}</span>
+        {{ icon("right", "icon-sm") }}
+        <a href="{{ product.detail_url }}#reviews">{{ product.name }}</a>
+        {{ icon("right", "icon-sm") }}
+        <span class="current">리뷰</span>
+      </nav>
+
+      <!-- 리뷰 대상 작품 -->
+      <section class="product-summary">
+        <img class="thumb" src="{{ product.image }}" alt="{{ product.name }}">
+        <div class="info">
+          <p class="seller">@{{ product.seller }}</p>
+          <p class="name">{{ product.name }}</p>
+          <p class="price-row"><span class="price">{{ product.price }}</span></p>
+        </div>
+        <a href="{{ product.detail_url }}#reviews" class="btn">{{ icon("right", "icon-sm") }}작품 보러 가기</a>
+      </section>
+
+      <!-- 제목 + 리뷰 작성 버튼 (로그인하지 않았으면 로그인 유도 모달이 열림) -->
+      <div class="review-head">
+        <h1>리뷰<span class="count">{{ summary.total }}</span></h1>
+        <div class="actions">
+          <a href="{{ write_url }}" class="btn btn-dark">{{ icon("pen", "icon-sm") }}리뷰 작성</a>
+        </div>
+      </div>
+
+  {% if summary.total == 0 %}
+      <section class="review-empty">
+        <h2>아직 등록된 리뷰가 없어요.</h2>
+        <p>리뷰 작성 버튼을 눌러 이 작품의 첫 리뷰를 남길 수 있어요.</p>
+      </section>
+  {% else %}
+      <!-- 리뷰 요약: 저장된 리뷰로 계산한 값 -->
+      <section class="summary" aria-label="리뷰 요약">
+        <div class="summary-average">
+          <strong class="score">{{ "%.1f"|format(summary.average) }}</strong>
+          <span class="stars" style="--rating: {{ summary.average }}" aria-label="평균 별점 {{ summary.average }}점"></span>
+          <p>리뷰 {{ summary.total }}개의 평균 별점</p>
+        </div>
+        <div>
+          <h2>별점 분포</h2>
+          {% for score, percent in summary.distribution %}
+          <div class="dist-row{% if loop.first %} top{% endif %}"><span>{{ score }}점</span><div class="bar"><span style="--value: {{ percent }}%"></span></div><span class="percent">{{ percent }}%</span></div>
+          {% endfor %}
+        </div>
+        <div>
+          <h2>구매자들이 꼽은 장점<small>리뷰 {{ summary.total }}개 기준</small></h2>
+          {% for keyword, percent in summary.keywords %}
+          <div class="keyword-row"><p class="label"><span>{{ keyword }}</span><b>{{ percent }}%</b></p><div class="bar"><span style="--value: {{ percent }}%"></span></div></div>
+          {% else %}
+          <p class="help">아직 고른 키워드가 없어요.</p>
+          {% endfor %}
+        </div>
+      </section>
+
+      {% if photo_strip %}
+      <!-- 사진 리뷰 모아보기 -->
+      <section class="photo-reviews">
+        <div class="section-title">
+          <h2>사진 리뷰<span class="count">{{ summary.photo_count }}</span></h2>
+          <a href="{{ list_url(filter='photo') }}" class="more-link">전체 보기{{ icon("right", "icon-sm") }}</a>
+        </div>
+        <div class="photo-strip">
+          {% for photo in photo_strip %}
+          <a href="{{ photo.url }}"><img src="{{ photo.src }}" alt="사진 리뷰"></a>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      <!-- 필터와 정렬: 주소의 ?filter=, ?sort= 로 바뀜 -->
+      <div class="toolbar">
+        <div class="filters">
+          {% for value, label in [("all", "전체 " ~ summary.total), ("photo", "사진 리뷰 " ~ summary.photo_count),
+                                  ("5", "★ 5점 (" ~ summary.count_5 ~ ")"), ("4", "★ 4점 (" ~ summary.count_4 ~ ")"),
+                                  ("low", "★ 3점 이하 (" ~ summary.count_low ~ ")")] %}
+          <a href="{{ list_url(filter=value) }}" class="filter-chip{% if filter_by == value %} active{% endif %}">{{ label }}</a>
+          {% endfor %}
+        </div>
+        <div class="sorts">
+          {% for value, label in [("recommend", "추천순"), ("latest", "최신순"), ("high", "별점 높은순"), ("low", "별점 낮은순")] %}
+          <a href="{{ list_url(sort=value) }}"{% if sort_by == value %} class="active"{% endif %}>{{ label }}</a>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- 리뷰 목록 (한 페이지에 4개) -->
+      <section class="review-list" aria-label="리뷰 목록">
+        {% for review in reviews %}
+        <article class="review-item">
+          <div class="review-author">
+            <div class="profile">
+              <span class="avatar" style="--avatar: {{ review.avatar }}"></span>
+              <div>
+                <p class="name">{{ review.user }}</p>
+                <p class="date">{{ review.date }}</p>
+              </div>
+            </div>
+            <span class="badge-verified">{{ icon("check", "icon-sm", 2) }}구매 인증</span>
+          </div>
+          <div class="review-body">
+            <span class="stars" style="--rating: {{ review.rating }}" aria-label="별점 {{ review.rating }}점"></span>
+            <h3><a href="{{ review.url }}">{{ review.title }}</a></h3>
+            <p class="text">{{ review.content }}</p>
+            {% if review.keywords %}
+            <div class="tags">{% for keyword in review.keywords %}<span class="tag">{{ keyword }}</span>{% endfor %}</div>
+            {% endif %}
+            {% if review.photos %}
+            <div class="review-photos">
+              {% for src in review.photos %}
+              <a href="{{ review.url }}?photo={{ loop.index }}"><img src="{{ src }}" alt="{{ review.user }}님이 올린 리뷰 사진"></a>
+              {% endfor %}
+            </div>
+            {% endif %}
+            <div class="reactions">
+              <form action="{{ url_for('reviews.helpful', review_id=review.id) }}" method="post">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <button type="submit" class="helpful{% if review.helpful_active %} active{% endif %}">{{ icon("thumb", "icon-sm") }}도움돼요 {{ review.helpful }}</button>
+              </form>
+              <button type="button" class="report">신고</button>
+            </div>
+          </div>
+        </article>
+        {% else %}
+        <section class="review-empty">
+          <h2>조건에 맞는 리뷰가 없어요.</h2>
+          <p>다른 필터를 선택해 보세요.</p>
+        </section>
+        {% endfor %}
+      </section>
+
+      <!-- 페이지 번호: 필터 · 정렬을 유지한 채 페이지만 바뀜 -->
+      <nav class="pagination" aria-label="페이지">
+        {% if page > 1 %}
+        <a href="{{ list_url(page=page - 1) }}" aria-label="이전 페이지">{{ icon("left", "icon-sm") }}</a>
+        {% else %}
+        <span class="disabled" aria-hidden="true">{{ icon("left", "icon-sm") }}</span>
+        {% endif %}
+        {% for p in range(1, page_count + 1) %}
+          {% if p == page %}
+        <span class="current" aria-current="page">{{ p }}</span>
+          {% else %}
+        <a href="{{ list_url(page=p) }}">{{ p }}</a>
+          {% endif %}
+        {% endfor %}
+        {% if page < page_count %}
+        <a href="{{ list_url(page=page + 1) }}" aria-label="다음 페이지">{{ icon("right", "icon-sm") }}</a>
+        {% else %}
+        <span class="disabled" aria-hidden="true">{{ icon("right", "icon-sm") }}</span>
+        {% endif %}
+      </nav>
+  {% endif %}
+{% endblock %}
+
+{% block modals %}
+  <!-- 로그인 유도 모달: 주소 끝이 #login-required일 때 보임 -->
+  <div class="modal" id="login-required" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <div class="modal-box">
+      <a href="#" class="modal-close" aria-label="닫기">{{ icon("x", "icon", 2) }}</a>
+      <h2 id="login-title">로그인이 필요해요</h2>
+      <p>리뷰 작성은 구매한 회원만<br>로그인 후 이용할 수 있어요.</p>
+      <div class="modal-actions">
+        <a href="#" class="pill">취소</a>
+        <a href="{{ links.login }}" class="pill pill-dark">로그인하기</a>
+      </div>
+    </div>
+  </div>
+{% endblock %}

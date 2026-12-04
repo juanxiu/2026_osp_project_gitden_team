@@ -389,3 +389,13 @@
   line-height: 1;
   cursor: pointer;
 }
+
+/* 서버가 여는 모달 (로그인 필요). :target으로 여는 모달과 모양은 같다. */
+.pg .pg-modal.is-open {
+  display: flex;
+}
+
+.register-page .pg-input[readonly] {
+  background: var(--surf);
+  color: var(--sub);
+}

@@ -24,13 +24,6 @@
   let selected = []; // 지금까지 고른 사진 (최대 MAX_FILES장)
 
   const rules = {
-    seller_id(value) {
-      if (!value) return "판매자 ID를 입력해 주세요.";
-      if (!/^[A-Za-z0-9_.]{2,30}$/.test(value)) {
-        return "판매자 ID는 영문, 숫자, 밑줄(_), 마침표(.)로 2~30자까지 쓸 수 있어요.";
-      }
-      return "";
-    },
     product_name: (value) => (value ? "" : "제목을 입력해 주세요."),
     price(value) {
       if (!value) return "가격을 입력해 주세요.";
@@ -77,6 +70,12 @@
 
   /* ---------- 등록하기 ---------- */
   form.addEventListener("submit", (event) => {
+    // 로그인하지 않았으면 서버에 보내지 않고 로그인 필요 팝업을 다시 띄운다.
+    if (form.dataset.needLogin === "true") {
+      event.preventDefault();
+      document.querySelector("[data-login-modal]").classList.add("is-open");
+      return;
+    }
     const invalid = Object.keys(rules).filter((name) => validate(name));
     if (invalid.length) {
       event.preventDefault();

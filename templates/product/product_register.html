@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/product-header.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/product-register.css') }}" />
     <script src="{{ url_for('static', filename='js/product-back.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/catalog-account.js') }}" defer></script>
   </head>
   <body class="register-page">
     {% with current = "register" %}{% include "product/market_header.html" %}{% endwith %}
@@ -42,6 +43,7 @@
           enctype="multipart/form-data"
           novalidate
           data-product-form
+          data-need-login="{{ 'true' if need_login else 'false' }}"
         >
           <div class="pg-grid">
             <!-- ===== 왼쪽: 입력 폼 ===== -->
@@ -49,19 +51,15 @@
               <div class="pg-field">
                 <label class="pg-label" for="seller_id">판매자 ID *</label>
                 <div class="pg-control">
+                  <!-- 로그인한 아이디로 저장한다. (서버는 이 칸 대신 로그인 정보를 쓴다) -->
                   <input
                     class="pg-input"
                     type="text"
                     id="seller_id"
-                    name="seller_id"
                     value="{{ values.get('seller_id', '') }}"
-                    placeholder="판매자 ID를 입력해주세요."
-                    maxlength="30"
-                    pattern="[A-Za-z0-9_.]{2,30}"
-                    title="영문, 숫자, 밑줄(_), 마침표(.)로 2~30자"
-                    required{{ invalid('seller_id') }}
+                    placeholder="로그인하면 아이디가 채워져요."
+                    readonly
                   />
-                  {{ field_error('seller_id') }}
                 </div>
               </div>
 
@@ -353,6 +351,25 @@
             </aside>
           </div>
         </form>
+
+        <!-- ===== 모달: 로그인 필요 (로그인하지 않고 상품 등록에 들어오면 열림) ===== -->
+        <div
+          class="pg-modal{{ ' is-open' if need_login else '' }}"
+          id="login-required-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="login-required-title"
+          data-login-modal
+        >
+          <div class="pg-modal-box">
+            <h2 id="login-required-title">로그인이 필요해요</h2>
+            <p>상품 등록은 로그인 후 이용할 수 있어요.</p>
+            <div class="pg-modal-btns">
+              <a class="pg-btn pg-btn--outline" href="/">목록으로</a>
+              <a class="pg-btn pg-btn--dark" href="{{ login_url }}">로그인하기</a>
+            </div>
+          </div>
+        </div>
 
         <!-- ===== 모달: 나가기 확인 (돌아가기를 누르면 열림) ===== -->
         <div
