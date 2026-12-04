@@ -1135,6 +1135,10 @@ body.review-page {
 .review-page .review-not-found { margin: 56px 0 96px; padding: 56px 24px; }
 .review-page .review-not-found .btn { margin-top: 20px; }
 
+/* ---------- 상품 목록과 같은 헤더 항목 (내 방 · 아이디 · 오늘의 룰렛 · 상품 등록) ---------- */
+.review-page .header-menu .user-name { font-size: 14px; font-weight: 500; white-space: nowrap; padding: 8px 4px; }
+.review-page .header-register { margin-left: auto; font-size: 14px; font-weight: 500; white-space: nowrap; }
+
 /* ---------- 화면이 좁을 때 (반응형) ----------
    위 스타일은 1280px 넓은 화면 기준이라, 좁아지면 아래 규칙이 덮어씀. */
 
@@ -1156,7 +1160,8 @@ body.review-page {
 @media (max-width: 860px) {
   .review-page .header-menu a { font-size: 0; gap: 0; }   /* 글자는 숨기고 아이콘만 */
   .review-page .header-menu a .icon { width: 22px; height: 22px; }
-  .review-page .header-menu a:last-child { font-size: 14px; }  /* 로그인 · 로그아웃 글자는 남김 */
+  .review-page .header-menu a.text-link { font-size: 14px; }  /* 내 방 · 로그인 · 로그아웃 글자는 남김 */
+  .review-page .header-menu .user-name { display: none; }
   .review-page .summary { grid-template-columns: 1fr; }
   .review-page .summary > div + div { border-left: 0; border-top: 1px solid var(--line); }
   .review-page .detail-layout,
