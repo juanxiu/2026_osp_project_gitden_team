@@ -235,6 +235,81 @@ def _all_products():
     return products
 
 
+# ---------- 상품 목록(/) 묶음 ----------
+# 두 묶음 모두 등록된 상품 전체를 보여 주고, 순서만 다르다. 묶음마다 페이지를 따로 넘긴다.
+
+CATALOG_PAGE_SIZE = 6
+CATALOG_SECTIONS = [
+    {
+        "key": "desk",
+        "title": "책상 위 작은 물건",
+        "lead": "책을 펼치고, 엽서를 쓰고, 꽃 한 송이를 꽂는 자리.",
+        "order": "최신순",
+    },
+    {
+        "key": "bag",
+        "title": "가방에 넣고 다니는 것들",
+        "lead": "매일 챙기는 물건에 손으로 만든 디테일을 더해요.",
+        "order": "낮은 가격순",
+    },
+]
+
+
+def catalog_sections(args):
+    """상품 목록 화면의 묶음들. args의 desk=2, bag=3처럼 묶음마다 페이지 번호를 받는다."""
+    try:
+        newest = _all_products()
+    except Exception:
+        current_app.logger.exception("상품 목록을 불러오지 못했어요.")
+        newest = []
+    orders = {
+        "desk": newest,
+        "bag": sorted(newest, key=lambda product: (product.get("price") or 0, product["name"])),
+    }
+    pages = {section["key"]: _page_number(args.get(section["key"])) for section in CATALOG_SECTIONS}
+
+    sections = []
+    for section in CATALOG_SECTIONS:
+        key = section["key"]
+        products = orders[key]
+        page_count = max(1, -(-len(products) // CATALOG_PAGE_SIZE))
+        page = min(pages[key], page_count)
+        start = (page - 1) * CATALOG_PAGE_SIZE
+
+        def page_url(number, key=key):
+            # 다른 묶음의 페이지는 그대로 두고 이 묶음만 넘긴다.
+            values = {other: pages[other] for other in pages if other != key and pages[other] > 1}
+            if number > 1:
+                values[key] = number
+            return url_for("index", **values) + "#" + key
+
+        sections.append(dict(
+            section,
+            products=[_catalog_card(product) for product in products[start:start + CATALOG_PAGE_SIZE]],
+            page=page,
+            pages=[{"number": n, "url": page_url(n)} for n in range(1, page_count + 1)],
+            next_url=page_url(page + 1) if page < page_count else None,
+        ))
+    return sections
+
+
+def _page_number(value):
+    try:
+        return max(1, int(value))
+    except (TypeError, ValueError):
+        return 1
+
+
+def _catalog_card(product):
+    return {
+        "name": product["name"],
+        "seller": product["seller_id"],
+        "price": product.get("price"),
+        "image": product["images"][0] if product["images"] else "",
+        "url": url_for("products.detail", product_id=product["id"]),
+    }
+
+
 def _api_view(product):
     return {
         "id": product["id"],

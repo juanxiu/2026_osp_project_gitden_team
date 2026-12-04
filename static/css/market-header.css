@@ -80,6 +80,13 @@
   white-space: nowrap;
 }
 
+/* 내 방 · 아이디님 링크도 한 줄로 (좁아져도 글자가 세로로 쪼개지지 않게) */
+.market-account > a,
+.market-account > span {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .market-shortcut img {
   opacity: 0.65;
 }
@@ -98,6 +105,20 @@
 
   .market-search {
     width: clamp(180px, 35vw, 504px);
+  }
+}
+
+/* 로그인하면 내 방 · 아이디가 더 들어오므로, 좁은 화면에서는
+   관심 · 내 정보 · 장바구니를 아이콘만 남기고 인기 검색어도 조금 일찍 숨긴다 */
+@media (max-width: 1100px) {
+  .market-shortcut {
+    font-size: 0;
+  }
+}
+
+@media (max-width: 1000px) {
+  .market-trending {
+    display: none;
   }
 }
 

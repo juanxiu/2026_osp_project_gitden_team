@@ -5,6 +5,7 @@
 Firebase 대신 메모리 저장소를 쓰고, 로그인은 실제 /signup · /login 화면을 거친다.
 """
 import io
+import re
 import threading
 import unittest
 from functools import partial
@@ -376,6 +377,59 @@ class ProductPageTests(unittest.TestCase):
         data = self.client.get("/api/products").get_json()
         self.assertEqual([product["name"] for product in data[:2]], ["두 번째", "첫 번째"])
         self.assertEqual(data[0]["url"], f"/item/{quote('두 번째')}")
+
+    # ---------- 상품 목록(/)의 두 묶음 ----------
+
+    def catalog(self, url="/"):
+        html = self.client.get(url).get_data(as_text=True)
+        sections = {}
+        for key in ["desk", "bag"]:
+            start = html.index(f'id="{key}"')
+            end = html.index("</section>", start)
+            part = html[start:end]
+            sections[key] = {
+                "names": re.findall(r"<h3>(.*?)</h3>", part),
+                "pages": re.findall(r'aria-label="[^"]*?(\d+)페이지"', part),
+                "current": re.findall(r'aria-current="page">(\d+)<', part),
+            }
+        return sections
+
+    def add_items(self, count):
+        for number in range(count):
+            self.items.items[f"작품 {number:02d}"] = {
+                "seller": "maker", "price": (number * 7 % 10 + 1) * 1000, "addr": "정문",
+                "status": "새 상품", "img_path": "", "created_at": 1000 + number,
+            }
+
+    def test_catalog_shows_every_product_in_both_sections_with_their_own_pages(self):
+        self.add_items(8)  # 6개씩 → 2페이지
+        first = self.catalog()
+        second = self.catalog("/?desk=2&bag=2")
+        for key in ["desk", "bag"]:
+            self.assertEqual(first[key]["pages"], ["1", "2"])
+            shown = first[key]["names"] + second[key]["names"]
+            self.assertEqual(sorted(shown), sorted(self.items.items), key)
+        # 책상 위: 최신순, 가방: 낮은 가격순
+        self.assertEqual(first["desk"]["names"][0], "작품 07")
+        prices = [self.items.items[name]["price"] for name in first["bag"]["names"] + second["bag"]["names"]]
+        self.assertEqual(prices, sorted(prices))
+
+    def test_catalog_pages_move_independently(self):
+        self.add_items(8)
+        page = self.catalog("/?bag=2")
+        self.assertEqual((page["desk"]["current"], page["bag"]["current"]), (["1"], ["2"]))
+        html = self.client.get("/?bag=2").get_data(as_text=True)
+        self.assertIn('href="/?bag=2&amp;desk=2#desk"', html)  # 책상을 넘겨도 가방 2페이지는 유지
+
+    def test_catalog_with_few_or_no_products(self):
+        page = self.catalog("/?desk=abc&bag=99")
+        self.assertEqual((page["desk"]["names"], page["desk"]["pages"]), ([], []))
+        self.assertIn("아직 등록된 작품이 없어요", self.client.get("/").get_data(as_text=True))
+        self.login()
+        self.post()
+        page = self.catalog()
+        self.assertEqual(page["desk"]["names"], ["코바늘 컵받침"])  # 방금 올린 상품이 바로 보임
+        self.assertEqual(page["bag"]["names"], ["코바늘 컵받침"])
 
 
 class ItemTransactionTests(unittest.TestCase):

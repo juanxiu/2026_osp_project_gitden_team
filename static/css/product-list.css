@@ -399,6 +399,26 @@
   width: 44px;
 }
 
+/* 상품 묶음마다 따로 있는 페이지 번호 */
+.catalog-collection .catalog-pages {
+  margin-top: 30px;
+}
+
+.catalog-pages a[aria-current="page"] {
+  border-color: #191917;
+  background: #191917;
+  color: #fff;
+}
+
+.catalog-collection .catalog-pages + .catalog-more {
+  margin-top: 16px;
+}
+
+.catalog-empty {
+  margin-top: 24px;
+  color: var(--muted);
+}
+
 .catalog-footer {
   display: flex;
   align-items: center;
