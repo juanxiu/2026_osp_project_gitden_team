@@ -1,0 +1,65 @@
+/* ==========================================================
+  상품 페이지(등록·상세·결과·404) 공통 헤더
+  연수님의 market-header.css 위에 덧붙여 쓴다. (market-header.css는 고치지 않는다)
+  - 상품 목록 화면과 같은 헤더 + 아래 메뉴 줄
+========================================================== */
+body {
+  margin: 0;
+}
+
+.product-header {
+  box-sizing: border-box;
+  width: min(1280px, calc(100% - 48px));
+  margin-inline: auto;
+  font-family: Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+}
+
+.product-header *,
+.product-header *::before,
+.product-header *::after {
+  box-sizing: border-box;
+}
+
+.product-header img {
+  display: block;
+}
+
+.product-header .market-search input:focus {
+  outline: none;
+}
+
+.product-header .market-search:focus-within {
+  border-color: var(--market-ink);
+}
+
+/* 아래 줄: 전체 카테고리 · 추천 작품 · 주제별 모음 · 아티클 · 상품 등록 */
+.product-header-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  min-height: 49px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.product-header-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 8px;
+}
+
+.product-header-nav a:first-child {
+  margin-right: 4px;
+  padding-left: 0;
+}
+
+.product-header-nav [aria-current="page"] {
+  border-bottom: 2px solid var(--market-ink);
+}
+
+.product-header-nav .product-header-register {
+  margin-left: auto;
+}

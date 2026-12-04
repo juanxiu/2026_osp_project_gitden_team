@@ -6,6 +6,7 @@ from routes.commission import commission_bp
 from routes.roulette import roulette_bp
 from routes.reviews import reviews_bp
 from routes.auth import auth_bp
+from routes.products import products_bp
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
@@ -21,6 +22,7 @@ app.register_blueprint(roulette_bp)     # 오늘의 룰렛
 app.register_blueprint(commission_bp)   # 커미션 요청
 app.register_blueprint(auth_bp)
 app.register_blueprint(reviews_bp)
+app.register_blueprint(products_bp)     # 상품 등록·결과·상세
 
 # Flask 라우트 없이 정적 html로 남아 있는 화면과 그 파일들(assets/ 등)을 그대로 보내 줌
 TEAM_FILE_DIRS = {"assets", "images", "css"}

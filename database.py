@@ -47,12 +47,54 @@ class DBhandler:
     def __init__(self):
         self.db = database_root()
 
-    # ---------- 상품 (커미션 화면은 읽기만) ----------
+    # ---------- 상품 (상품 담당이 저장, 커미션·리뷰 화면은 읽기만) ----------
+    # item/<상품 이름>
+    #   seller, price, addr, status, email, img_path
+    #   + addr_detail, lat, lng, description, commission, img_paths, created_at
     # 상품 이름으로 상품 하나를 반환, 없으면 None
     def get_item_byname(self, name):
         if not is_valid_key(name):
             return None
         return self.db.child("item").child(name).get()
+
+    def item_duplicate_check(self, name):
+        """등록 가능한 상품 이름이면 True, 이미 있으면 False"""
+        return self.get_item_byname(name) is None
+
+    def insert_item(self, name, item_info):
+        """같은 이름이 없을 때만 저장한다. 저장하면 True, 이미 있으면 False.
+
+        확인과 저장을 한 트랜잭션에서 하므로, 같은 이름을 동시에 등록해도 한 건만 성공하고
+        먼저 저장된 상품은 덮어쓰지 않는다.
+        """
+        if not is_valid_key(name):
+            return False
+
+        def create(current):
+            if current is not None:
+                raise _SkipUpdate
+            return item_info
+
+        return _update_if_allowed(self.db.child("item").child(name), create) is not None
+
+    # 등록된 상품 전체 {상품 이름: 상품 정보} (없으면 빈 dict)
+    def get_items(self):
+        return self.db.child("item").get() or {}
+
+    # 상품 사진: item_images/<사진 ID> = 줄인 JPEG의 base64 문자열
+    # (상품과 따로 두어서 상품 목록을 읽을 때 사진까지 내려받지 않음)
+    def insert_item_images(self, images):
+        if images:
+            self.db.child("item_images").update(images)
+
+    def get_item_image(self, image_id):
+        if not is_valid_key(image_id):
+            return None
+        return self.db.child("item_images").child(image_id).get()
+
+    def delete_item_images(self, image_ids):
+        if image_ids:
+            self.db.child("item_images").update({image_id: None for image_id in image_ids})
 
     # ---------- 뽑기권, 룰렛, 내 방 ----------
     def get_tickets(self, user_id):

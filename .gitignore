@@ -5,6 +5,8 @@ authentication/
 venv/
 .venv/
 __pycache__/
+*.pyc
+.pytest_cache/
 
 # 사용자가 올린 사진 (각자 컴퓨터에만 저장돼요)
 static/uploads/

@@ -5,9 +5,9 @@
 | 화면 | 파일 |
 | --- | --- |
 | 상품 목록 | [product_list.html](product_list.html) |
-| 상품 등록 | [templates/product_register.html](templates/product_register.html) |
-| 상품 상세 | [templates/product_detail.html](templates/product_detail.html) |
-| 등록 결과 | [templates/product_result.html](templates/product_result.html) |
+| 상품 등록 | [templates/product/product_register.html](templates/product/product_register.html) |
+| 상품 상세 | [templates/product/product_detail.html](templates/product/product_detail.html) |
+| 등록 결과 | [templates/product/product_result.html](templates/product/product_result.html) |
 | 리뷰 목록 | [templates/review_list.html](templates/review_list.html) |
 | 리뷰 작성 | [templates/review_write.html](templates/review_write.html) |
 | 리뷰 상세 | [templates/review_detail.html](templates/review_detail.html) |
@@ -30,6 +30,26 @@
 운영 DB와 분리해 테스트하려면 Firebase Realtime Database 에뮬레이터를 실행한 뒤 `FIREBASE_DATABASE_EMULATOR_HOST=127.0.0.1:9000 python3 app.py`로 시작합니다. 포트는 에뮬레이터 설정에 맞추며 서비스 계정 키는 필요하지 않습니다. 배포 환경에서는 `FLASK_SECRET_KEY`를 설정합니다.
 
 잔액, 당첨 아이템, 방 배치는 Firebase의 `user/<아이디>`에 저장합니다. 다른 브라우저에서도 같은 계정으로 로그인하면 이어집니다.
+
+## 상품 등록 · 상세
+
+로그인한 뒤 [상품 등록](http://127.0.0.1:5000/products/new)에서 작품을 올립니다. 판매자 ID는 로그인한 아이디로 저장됩니다.
+
+| 주소 | 내용 |
+| --- | --- |
+| `GET /products/new` | 상품 등록 화면 (로그인 필요) |
+| `POST /products` | 상품 저장 → 등록 결과로 이동 |
+| `GET /item/<상품 이름>` | 상품 상세 |
+| `GET /item/<상품 이름>/result` | 등록 결과 |
+| `GET /api/products` | 등록된 상품 목록 JSON (최신순, 목록 화면 연동용) |
+
+- 상품은 Firebase의 `item/<상품 이름>`에 저장합니다. 칸: `seller`, `price`, `addr`, `status`, `img_path`, `addr_detail`, `lat`, `lng`, `description`, `commission`, `img_paths`, `created_at`
+- 같은 이름은 한 건만 저장됩니다. 동시에 등록해도 트랜잭션으로 먼저 저장한 상품을 지킵니다.
+- 예시 상품 별칭(`linen`, `vase` 등)은 리뷰·커미션 화면의 예전 주소에서 쓰이므로 상품 이름으로 등록할 수 없습니다.
+- 올린 사진은 긴 쪽 1200px JPEG로 줄여 Firebase의 `item_images/<사진 ID>`에 저장하고, 상품에는 `static/item-images/<사진 ID>.jpg` 주소를 적습니다. 서버가 이 주소의 사진을 Firebase에서 꺼내 보여 주므로 어느 팀원 컴퓨터에서 켜도 같은 사진이 보입니다. (리뷰·커미션 화면에서도 그대로 쓸 수 있습니다)
+- 목록 화면의 예시 작품을 Firebase에 넣으려면 `python -m routes.product_seed`를 한 번 실행합니다.
+- 거래 장소 지도는 카카오맵을 씁니다. 카카오 JavaScript SDK 도메인에 `http://127.0.0.1:5000`이 등록되어 있어야 합니다.
+- 테스트: `python -m unittest discover tests`
 
 ## 라이선스
 

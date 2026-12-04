@@ -1,0 +1,2 @@
+# Jinja 템플릿({% %}, {{ }})은 Prettier가 HTML로 착각해서 깨뜨린다. 자동 정렬하지 않는다.
+templates/**/*.html
