@@ -139,103 +139,45 @@
         </section>
 
         <div id="collections">
-        <section class="catalog-collection" id="desk" aria-labelledby="desk-title">
-          <h2 id="desk-title">책상 위 작은 물건</h2>
-          <p>책을 펼치고, 엽서를 쓰고, 꽃 한 송이를 꽂는 자리.</p>
+        {# 상품 묶음: Firebase에 등록된 상품 전체를 묶음마다 다른 순서로 보여 주고, 묶음마다 페이지를 따로 넘긴다. (routes/products.py catalog_sections) #}
+        {% for section in sections %}
+        <section class="catalog-collection" id="{{ section.key }}" aria-labelledby="{{ section.key }}-title">
+          <h2 id="{{ section.key }}-title">{{ section.title }}</h2>
+          <p>{{ section.lead }}</p>
+          {% if section.products %}
           <ul class="catalog-products">
+            {% for product in section.products %}
             <li>
-              <a class="catalog-product" href="templates/product_detail.html?product=vase">
+              <a class="catalog-product" href="{{ product.url }}">
                 <div class="catalog-product-photo">
-                  <img src="static/images/product-list/vase.png" alt="" />
+                  <img src="{{ product.image | image_url }}" alt="" />
                   <img class="catalog-heart" src="assets/heart.svg" alt="" />
                 </div>
                 <div class="catalog-product-info">
-                  <small>@clay_onu</small>
-                  <h3>백유 미니 화병</h3>
-                  <strong>15,000원</strong>
+                  <small>@{{ product.seller }}</small>
+                  <h3>{{ product.name }}</h3>
+                  <strong>{{ product.price | won }}</strong>
                 </div>
               </a>
             </li>
-            <li>
-              <a class="catalog-product" href="templates/product_detail.html?product=bookmark">
-                <div class="catalog-product-photo">
-                  <img src="static/images/product-list/bookmark.png" alt="" />
-                  <img class="catalog-heart" src="assets/heart.svg" alt="" />
-                </div>
-                <div class="catalog-product-info">
-                  <small>@paper_momo</small>
-                  <h3>책장 그림 책갈피</h3>
-                  <strong>4,500원</strong>
-                </div>
-              </a>
-            </li>
-            <li>
-              <a class="catalog-product" href="templates/product_detail.html?product=postcard">
-                <div class="catalog-product-photo">
-                  <img src="static/images/product-list/postcard.png" alt="" />
-                  <img class="catalog-heart" src="assets/heart.svg" alt="" />
-                </div>
-                <div class="catalog-product-info">
-                  <small>@slow_post</small>
-                  <h3>식물 드로잉 엽서</h3>
-                  <strong>6,000원</strong>
-                </div>
-              </a>
-            </li>
+            {% endfor %}
           </ul>
-          <a class="catalog-more" href="#catalog-pages">이 주제 작품 더 보기 →</a>
+          {% else %}
+          <p class="catalog-empty">아직 등록된 작품이 없어요.</p>
+          {% endif %}
+          {% if section.pages | length > 1 %}
+          <nav class="catalog-pages" aria-label="{{ section.title }} 페이지">
+            {% for item in section.pages %}
+            <a href="{{ item.url }}" aria-label="{{ section.title }} {{ item.number }}페이지"{% if item.number == section.page %} aria-current="page"{% endif %}>{{ item.number }}</a>
+            {% endfor %}
+          </nav>
+          {% endif %}
+          {% if section.next_url %}
+          <a class="catalog-more" href="{{ section.next_url }}">이 주제 작품 더 보기 →</a>
+          {% endif %}
         </section>
-        <section class="catalog-collection" id="bag" aria-labelledby="bag-title">
-          <h2 id="bag-title">가방에 넣고 다니는 것들</h2>
-          <p>매일 챙기는 물건에 손으로 만든 디테일을 더해요.</p>
-          <ul class="catalog-products">
-            <li>
-              <a class="catalog-product" href="templates/product_detail.html?product=linen">
-                <div class="catalog-product-photo">
-                  <img src="static/images/product-list/linen.png" alt="" />
-                  <img class="catalog-heart" src="assets/heart.svg" alt="" />
-                </div>
-                <div class="catalog-product-info">
-                  <small>@linen_sori</small>
-                  <h3>린넨 스트링 파우치</h3>
-                  <strong>16,000원</strong>
-                </div>
-              </a>
-            </li>
-            <li>
-              <a class="catalog-product" href="templates/product_detail.html?product=sunflower">
-                <div class="catalog-product-photo">
-                  <img src="static/images/product-list/sunflower.png" alt="" />
-                  <img class="catalog-heart" src="assets/heart.svg" alt="" />
-                </div>
-                <div class="catalog-product-info">
-                  <small>@thread_sun</small>
-                  <h3>뜨개 해바라기 키링</h3>
-                  <strong>12,000원</strong>
-                </div>
-              </a>
-            </li>
-            <li>
-              <a class="catalog-product" href="templates/product_detail.html?product=beads">
-                <div class="catalog-product-photo">
-                  <img src="static/images/product-list/beads.png" alt="" />
-                  <img class="catalog-heart" src="assets/heart.svg" alt="" />
-                </div>
-                <div class="catalog-product-info">
-                  <small>@maker_bora</small>
-                  <h3>청록 비즈 팔찌</h3>
-                  <strong>9,000원</strong>
-                </div>
-              </a>
-            </li>
-          </ul>
-          <a class="catalog-more" href="#catalog-pages">이 주제 작품 더 보기 →</a>
-        </section>
+        {% endfor %}
         </div>
-        <nav class="catalog-pages" id="catalog-pages" aria-label="작품 모음 페이지">
-          <a href="#desk" aria-label="1페이지 책상 위 작은 물건">1</a>
-          <a href="#bag" aria-label="2페이지 가방에 넣고 다니는 것들">2</a>
-        </nav>
 
         <footer class="catalog-footer">깃든마켓</footer>
       </div>
