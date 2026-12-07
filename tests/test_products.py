@@ -5,6 +5,7 @@
 Firebase 대신 메모리 저장소를 쓰고, 로그인은 실제 /signup · /login 화면을 거친다.
 """
 import io
+import os
 import re
 import threading
 import unittest
@@ -82,6 +83,10 @@ class MemoryItems:
     def delete_item_images(self, image_ids):
         for image_id in image_ids:
             self.images.pop(image_id, None)
+
+    def update_item_photos(self, name, paths):
+        self.items[name].update(img_path=paths[0], img_paths=paths)
+        return True
 
     def get_item_byname(self, name):
         return self.items.get(name)
@@ -563,3 +568,53 @@ class ItemTransactionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PhotoMigrationTests(unittest.TestCase):
+    """예전 static/uploads 사진을 Firebase item_images로 옮기는 스크립트 (routes/product_migrate.py)"""
+
+    def setUp(self):
+        import tempfile
+        from routes import product_migrate
+        self.migrate = product_migrate.migrate
+        self.static = tempfile.mkdtemp()
+        os.makedirs(os.path.join(self.static, "uploads"))
+        for name, data in [("a.jpg", JPEG), ("b.png", PNG)]:
+            with open(os.path.join(self.static, "uploads", name), "wb") as f:
+                f.write(data)
+        self.db = MemoryItems()
+        self.db.items = {
+            "예전 상품": {"seller": "a", "img_path": "static/uploads/a.jpg", "img_paths": ["static/uploads/a.jpg", "static/uploads/b.png"]},
+            "img_path만 있는 상품": {"seller": "b", "img_path": "static/uploads/b.png"},
+            "다른 컴퓨터 상품": {"seller": "c", "img_path": "static/uploads/없는파일.jpg"},
+            "새 방식 상품": {"seller": "d", "img_path": "static/item-images/" + "1" * 32 + ".jpg"},
+            "예시 상품": {"seller": "e", "img_path": "static/images/product-list/linen.png"},
+        }
+        self.before = {name: dict(item) for name, item in self.db.items.items()}
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self.static, ignore_errors=True)
+
+    def test_dry_run_changes_nothing(self):
+        lines = []
+        ready, missing = self.migrate(self.db, apply=False, static_dir=self.static, out=lines.append)
+        self.assertEqual(sorted(name for name, *_ in ready), ["img_path만 있는 상품", "예전 상품"])
+        self.assertEqual([name for name, _ in missing], ["다른 컴퓨터 상품"])
+        self.assertEqual((self.db.items, self.db.images), (self.before, {}))
+        self.assertIn("--apply", lines[-1])
+
+    def test_apply_moves_local_photos_to_firebase(self):
+        self.migrate(self.db, apply=True, static_dir=self.static, out=lambda line: None)
+        moved = self.db.items["예전 상품"]
+        self.assertEqual(len(moved["img_paths"]), 2)
+        self.assertTrue(all(p.startswith("static/item-images/") for p in moved["img_paths"]))
+        self.assertEqual(moved["img_path"], moved["img_paths"][0])
+        self.assertTrue(self.db.items["img_path만 있는 상품"]["img_path"].startswith("static/item-images/"))
+        self.assertEqual(len(self.db.images), 3)  # 2장 + 1장
+        for key in ["다른 컴퓨터 상품", "새 방식 상품", "예시 상품"]:
+            self.assertEqual(self.db.items[key], self.before[key], key)  # 그대로
+        # 두 번 실행해도 다시 옮기지 않음
+        ready, _ = self.migrate(self.db, apply=True, static_dir=self.static, out=lambda line: None)
+        self.assertEqual(ready, [])
+        self.assertEqual(len(self.db.images), 3)
