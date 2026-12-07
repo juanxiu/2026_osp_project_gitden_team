@@ -420,6 +420,42 @@ class ProductPageTests(unittest.TestCase):
         self.assertEqual(self.items.likes["ewha_knit01"], {})
         self.assertEqual(self.client.post(f"/item/{quote('없는 작품')}/like").status_code, 404)
 
+    def test_detail_review_tab_counts_saved_reviews(self):
+        """리뷰를 등록하면 상품 상세의 '리뷰 N'에 바로 반영된다. (예전에는 늘 0)"""
+        self.add_items(1)
+        saved = {}
+
+        class Reviews:
+            def get_reviews(self, product_name=None):
+                return [(key, review) for key, review in saved.items() if review["product_id"] == product_name]
+
+            def get_product(self, name):
+                return {"name": name, "seller": "maker", "price": 1000, "category": "작품", "image": ""}
+
+            def insert_review(self, data):
+                key = f"-R{len(saved)}"
+                saved[key] = data
+                return key
+
+            def give_ticket(self, user_id, amount=1):
+                return amount
+
+        patcher = patch("routes.reviews.DB", new=Reviews())
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        url = f"/item/{quote('작품 00')}"
+        self.assertIn("리뷰 0</label>", self.client.get(url).get_data(as_text=True))
+
+        self.login()
+        response = self.client.post("/submit_review", data={
+            "product_id": "작품 00", "rating": "5", "color": "사진과 같아요", "size": "사진과 같아요",
+            "finish": "꼼꼼해요", "title": "좋아요", "content": "색감이 예쁘고 마감이 꼼꼼해서 만족해요.",
+        })
+        self.assertEqual(response.status_code, 302, response.get_data(as_text=True)[:300])
+        page = self.client.get(url).get_data(as_text=True)
+        self.assertIn("리뷰 1</label>", page)
+        self.assertIn("작품 00의 리뷰 1개를 볼 수 있어요.", page)
+
     # ---------- 상품 목록(/)의 두 묶음 ----------
 
     def catalog(self, url="/"):
