@@ -1,3 +1,6 @@
+{%- macro catalog_heart(is_liked) -%}
+<svg class="catalog-heart{% if is_liked %} is-liked{% endif %}" viewBox="0 0 24 24"{% if is_liked %} role="img" aria-label="관심 상품"{% else %} aria-hidden="true"{% endif %}><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.2C19.5 15.4 12 20 12 20z" /></svg>
+{%- endmacro -%}
 <!doctype html>
 <html lang="ko">
   <head>
@@ -89,7 +92,7 @@
               <a class="catalog-product" href="templates/product_detail.html?product=linen">
                 <div class="catalog-product-photo">
                   <img src="static/images/product-list/linen.png" alt="" />
-                  <img class="catalog-heart" src="assets/heart.svg" alt="" />
+                  {{ catalog_heart("린넨 스트링 파우치" in liked) }}
                 </div>
                 <div class="catalog-product-info">
                   <small>@linen_sori</small>
@@ -102,7 +105,7 @@
               <a class="catalog-product" href="templates/product_detail.html?product=vase">
                 <div class="catalog-product-photo">
                   <img src="static/images/product-list/vase.png" alt="" />
-                  <img class="catalog-heart" src="assets/heart.svg" alt="" />
+                  {{ catalog_heart("백유 미니 화병" in liked) }}
                 </div>
                 <div class="catalog-product-info">
                   <small>@clay_onu</small>
@@ -151,7 +154,7 @@
               <a class="catalog-product" href="{{ product.url }}">
                 <div class="catalog-product-photo">
                   <img src="{{ product.image | image_url }}" alt="" />
-                  <img class="catalog-heart" src="assets/heart.svg" alt="" />
+                  {{ catalog_heart(product.liked) }}
                 </div>
                 <div class="catalog-product-info">
                   <small>@{{ product.seller }}</small>
