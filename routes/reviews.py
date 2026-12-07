@@ -351,8 +351,9 @@ def submit_review():
     if errors:
         return render_write(product, form, errors, status=400)
 
-    # 사진을 먼저 Firebase에 넣고, 리뷰 저장에 실패하면 넣은 사진을 지움
-    DB.insert_item_images(images)
+    # 사진을 먼저 Firebase에 넣고, 리뷰 저장에 실패하면 넣은 사진을 지움 (사진이 없으면 DB를 건드리지 않음)
+    if images:
+        DB.insert_item_images(images)
     try:
         review_id = DB.insert_review({
             "product_id": product_id,
@@ -366,7 +367,8 @@ def submit_review():
             "created_at": datetime.now().isoformat(timespec="seconds"),
         })
     except Exception:
-        DB.delete_item_images(list(images))
+        if images:
+            DB.delete_item_images(list(images))
         raise
     DB.give_ticket(user_id)  # 리뷰 미션 보상: 룰렛 뽑기권 1장
 
