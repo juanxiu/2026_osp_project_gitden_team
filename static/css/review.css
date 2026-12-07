@@ -835,6 +835,32 @@ body.review-page {
 
 .review-page .upload small { font-size: 11px; font-weight: 400; color: var(--mute); }
 
+/* 고른 사진 미리보기 */
+.review-page .upload-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.review-page .upload-row .upload { flex-shrink: 0; }
+.review-page .photo-preview { display: contents; list-style: none; margin: 0; padding: 0; }
+.review-page .photo-preview li { position: relative; width: 112px; height: 112px; }
+.review-page .photo-preview img {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius);
+  object-fit: cover;
+}
+.review-page .photo-preview button {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(25, 25, 23, 0.72);
+  color: #fff;
+  font-size: 15px;
+  line-height: 24px;
+  cursor: pointer;
+}
+
 .review-page .form-actions {
   display: grid;
   grid-template-columns: 180px 1fr;

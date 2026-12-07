@@ -172,12 +172,31 @@ def detail(product_id):
         return _not_found()
     others = [p for p in _all_products() if p["id"] != product_id]
     others.sort(key=lambda p: p.get("category") != product.get("category"))  # 같은 카테고리 먼저
+    user_id = session.get(SESSION_USER_KEY)
     return render_template(
         "product/product_detail.html",
         product=product,
         related=others[:4],
         links=_product_links(product_id),
+        liked=set(DB.get_likes(user_id)) if user_id else set(),
     )
+
+
+@products_bp.post("/item/<product_id>/like")
+def like(product_id):
+    """관심 담기/빼기. 로그인한 사람만, 결과는 {"liked": true/false}."""
+    user_id = session.get(SESSION_USER_KEY)
+    if not user_id:
+        return jsonify({"error": "login_required"}), 401
+    if not _load(product_id):
+        return jsonify({"error": "not_found"}), 404
+    data = request.get_json(silent=True) or {}
+    liked = data.get("liked")
+    if not isinstance(liked, bool):
+        liked = product_id not in DB.get_likes(user_id)
+    if not DB.set_like(user_id, product_id, liked):
+        return jsonify({"error": "bad_name"}), 400
+    return jsonify({"liked": liked})
 
 
 @products_bp.get("/api/products")

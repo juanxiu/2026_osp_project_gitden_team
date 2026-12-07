@@ -58,10 +58,23 @@ class MemoryItems:
     def __init__(self):
         self.items = {}
         self.images = {}
+        self.likes = {}
         self.lock = threading.Lock()
 
     def insert_item_images(self, images):
         self.images.update(images)
+
+    # 관심 상품: user/<아이디>/likes/<상품 이름>
+    def get_likes(self, user_id):
+        return dict(self.likes.get(user_id, {}))
+
+    def set_like(self, user_id, name, liked):
+        likes = self.likes.setdefault(user_id, {})
+        if liked:
+            likes[name] = True
+        else:
+            likes.pop(name, None)
+        return True
 
     def get_item_image(self, image_id):
         return self.images.get(image_id)
@@ -377,6 +390,35 @@ class ProductPageTests(unittest.TestCase):
         data = self.client.get("/api/products").get_json()
         self.assertEqual([product["name"] for product in data[:2]], ["두 번째", "첫 번째"])
         self.assertEqual(data[0]["url"], f"/item/{quote('두 번째')}")
+
+    # ---------- 상세의 구매하기 · 관심 담기 ----------
+
+    def test_logged_out_buy_and_heart_ask_for_login(self):
+        self.add_items(2)
+        page = self.client.get(f"/item/{quote('작품 00')}").get_data(as_text=True)
+        self.assertIn('href="#login-modal"\n                >구매하기', page)
+        self.assertNotIn("data-like=", page)
+        self.assertEqual(self.client.post(f"/item/{quote('작품 00')}/like").status_code, 401)
+
+    def test_logged_in_heart_saves_like_and_buy_opens_notice(self):
+        self.add_items(2)
+        self.login()
+        url = f"/item/{quote('작품 00')}"
+        page = self.client.get(url).get_data(as_text=True)
+        self.assertIn('href="#buy-modal"', page)
+        self.assertIn("구매 기능은 준비 중이에요", page)
+        self.assertNotIn('href="#login-modal" aria-label="관심', page)
+        self.assertIn('data-like="작품 00" aria-pressed="false"', page)
+
+        response = self.client.post(url + "/like", json={"liked": True})
+        self.assertEqual(response.get_json(), {"liked": True})
+        self.assertEqual(self.items.likes["ewha_knit01"], {"작품 00": True})
+        page = self.client.get(url).get_data(as_text=True)
+        self.assertEqual(page.count('data-like="작품 00" aria-pressed="true"'), 2)  # 사진 위 · 구매 버튼 옆
+
+        self.assertEqual(self.client.post(url + "/like").get_json(), {"liked": False})  # 다시 누르면 빼기
+        self.assertEqual(self.items.likes["ewha_knit01"], {})
+        self.assertEqual(self.client.post(f"/item/{quote('없는 작품')}/like").status_code, 404)
 
     # ---------- 상품 목록(/)의 두 묶음 ----------
 
