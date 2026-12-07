@@ -149,7 +149,7 @@
         </div>
 
         <!-- ===== 탭: 상품 설명 · 리뷰 · 거래 안내 · 지도 보기 (CSS만으로 전환) ===== -->
-        {% set review_count = product.review_count or 0 %}
+        {% set reviews_total = review_count(product.id) %}{# Firebase review에 저장된 이 상품의 리뷰 수 (routes/reviews.py) #}
         <div class="pg-tabs">
           <input type="radio" name="detail-tab" id="tab-desc" checked />
           <input type="radio" name="detail-tab" id="tab-review" />
@@ -158,7 +158,7 @@
 
           <div class="pg-tablist" role="tablist">
             <label for="tab-desc">상품 설명</label>
-            <label for="tab-review">리뷰 {{ review_count }}</label>
+            <label for="tab-review">리뷰 {{ reviews_total }}</label>
             <label for="tab-trade">거래 안내</label>
             <label for="tab-map">지도 보기</label>
           </div>
@@ -170,7 +170,7 @@
 
             <div class="pg-panel pg-panel-review" id="reviews">
               <p>
-                {% if review_count %}{{ product.name }}의 리뷰 {{ review_count }}개를 볼 수 있어요.
+                {% if reviews_total %}{{ product.name }}의 리뷰 {{ reviews_total }}개를 볼 수 있어요.
                 {% else %}아직 등록된 리뷰가 없어요.{% endif %}
               </p>
               <div class="pg-review-actions">
