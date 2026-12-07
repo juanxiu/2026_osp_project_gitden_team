@@ -8,16 +8,16 @@
 
 상품: item/<상품 이름> (상품 담당이 저장한 값을 읽기만 함, commission 칸이 true인 작품만)
 저장: commission/<자동 키> (user_id, product_name, seller_id, message, img_paths, created_at)
-참고 이미지: static/uploads/commission/ (상품 사진과 같은 방식, git 제외)
+참고 이미지: shrink_pictures로 줄여서 Firebase item_images/<사진 ID>에 저장,
+            img_paths에는 static/item-images/<사진 ID>.jpg 경로를 남김 (상품 파트와 같은 방식)
 """
 
 import os
-from pathlib import Path
-from uuid import uuid4
 
 from flask import Blueprint, abort, current_app, make_response, redirect, render_template, request, session, url_for
 
 from database import DBhandler, is_valid_key
+from routes.product_form import shrink_pictures
 from routes.roulette import url_or
 
 DB = DBhandler()
@@ -27,7 +27,6 @@ commission_bp = Blueprint("commission", __name__)
 MAX_IMAGES = 3
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 MAX_MESSAGE = 1000
-UPLOAD_DIR = "uploads/commission"
 
 # 정적 화면에서 쓰던 프리뷰 상품 영문 id -> 상품 이름 (product-preview.js)
 LEGACY_IDS = {
@@ -72,14 +71,18 @@ def create(name):
     if errors:
         return _form_page(name, item, errors, 400, message=message)
 
-    img_paths = _save_pictures(pictures)
     try:
+        images, img_paths = shrink_pictures(pictures)
+    except ValueError as error:
+        return _form_page(name, item, {"ref_images": str(error)}, 400, message=message)
+
+    try:
+        DB.insert_item_images(images)
         commission_key = DB.insert_commission(user_id, name, item, message, img_paths)
     except Exception:
-        _remove_pictures(img_paths)
+        _forget_images(images)
         current_app.logger.exception("Firebase 커미션 저장 실패")
-        return _form_page(name, item, {"form": "요청을 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."}, 500,
-                          message=message)
+        return _form_page(name, item, {"form": "요청을 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요."}, 500, message=message)
 
     session["commission_key"] = commission_key # 완료 팝업에서 방금 쓴 요청을 다시 보여주기 위해
     return redirect(url_for("commission.form", name=name, done=1), 303)
@@ -172,19 +175,9 @@ def _check_pictures(pictures):
 def _extension(filename):
     return filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
 
-# 사진을 static/uploads/commission/ 에 새 이름으로 저장하고, DB에 넣을 경로 목록 반환
-def _save_pictures(pictures):
-    folder = Path(current_app.static_folder) / UPLOAD_DIR
-    folder.mkdir(parents=True, exist_ok=True)
-    saved = []
-    for picture in pictures:
-        extension = _extension(picture.filename)
-        filename = f"{uuid4().hex}.{'jpg' if extension == 'jpeg' else extension}"
-        picture.save(folder / filename)
-        saved.append(f"static/{UPLOAD_DIR}/{filename}")
-    return saved
-
-# Firebase 저장이 실패했을 때 방금 저장한 사진 파일을 지움
-def _remove_pictures(paths):
-    for path in paths:
-        (Path(current_app.static_folder) / path.removeprefix("static/")).unlink(missing_ok=True)
+# Firebase 저장이 실패했을 때 방금 올린 사진을 item_images에서 지움
+def _forget_images(images):
+    try:
+        DB.delete_item_images(list(images))
+    except Exception:
+        current_app.logger.exception("저장하지 못한 커미션 요청의 사진을 지우지 못함")
