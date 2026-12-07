@@ -599,6 +599,21 @@ main:has(.pg) {
   background: #fff;
   color: var(--ink);
 }
+/* 관심에 담은 하트 */
+.pg .is-liked {
+  color: #e5484d;
+}
+
+.pg .is-liked svg {
+  fill: currentColor;
+}
+
+.pg button.pg-heart,
+.pg button.pg-icon-btn {
+  font: inherit;
+  cursor: pointer;
+}
+
 .pg .pg-icon-btn svg {
   width: 24px;
   height: 24px;

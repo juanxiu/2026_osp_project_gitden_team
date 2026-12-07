@@ -78,6 +78,23 @@ class DBhandler:
         return _update_if_allowed(self.db.child("item").child(name), create) is not None
 
     # 등록된 상품 전체 {상품 이름: 상품 정보} (없으면 빈 dict)
+    # ---------- 관심 상품 (user/<아이디>/likes/<상품 이름>: true) ----------
+    def get_likes(self, user_id):
+        if not is_valid_key(user_id):
+            return {}
+        likes = self.db.child("user").child(user_id).child("likes").get()
+        return likes if isinstance(likes, dict) else {}
+
+    def set_like(self, user_id, name, liked):
+        if not (is_valid_key(user_id) and is_valid_key(name)):
+            return False
+        ref = self.db.child("user").child(user_id).child("likes").child(name)
+        if liked:
+            ref.set(True)
+        else:
+            ref.delete()
+        return True
+
     def get_items(self):
         return self.db.child("item").get() or {}
 

@@ -112,15 +112,18 @@
           <!-- 사진 -->
           <div class="field">
             <p class="field-title">사진 첨부 <span class="optional">선택 · 최대 5장</span></p>
-            <label class="upload" for="photos">
-              {{ icon("camera") }}
-              사진 추가
-              <small>최대 5장</small>
-            </label>
+            <div class="upload-row">
+              <label class="upload" for="photos">
+                {{ icon("camera") }}
+                사진 추가
+                <small id="photo-count">0 / 5</small>
+              </label>
+              <ul class="photo-preview" id="photo-preview" aria-label="고른 사진"></ul>
+            </div>
             <input class="visually-hidden" type="file" id="photos" name="photos" accept="image/jpeg,image/png,image/webp" multiple>
-            {% if errors.photos %}<p class="error-text">{{ errors.photos }}</p>
-            {% elif errors %}<p class="error-text">보안상 사진은 다시 선택해 주세요.</p>
-            {% else %}<p class="help">JPG, PNG, WebP · 장당 5MB까지 · 사진 리뷰는 다른 구매자에게 더 큰 도움이 돼요</p>{% endif %}
+            {% if errors.photos %}<p class="error-text" id="photo-message">{{ errors.photos }}</p>
+            {% elif errors %}<p class="error-text" id="photo-message">보안상 사진은 다시 선택해 주세요.</p>
+            {% else %}<p class="help" id="photo-message">JPG, PNG, WebP · 장당 5MB까지 · 사진 리뷰는 다른 구매자에게 더 큰 도움이 돼요</p>{% endif %}
           </div>
 
           <div class="form-actions">
@@ -157,6 +160,7 @@
 {% endblock %}
 
 {% block modals %}
+<script src="{{ url_for('static', filename='js/review-photos.js') }}"></script>
   <!-- 리뷰 등록 완료 모달: 저장 후 주소 끝이 #review-done이면 보임 -->
   <div class="modal" id="review-done" role="dialog" aria-modal="true" aria-labelledby="done-title">
     <div class="modal-box center">

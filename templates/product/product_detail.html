@@ -1,3 +1,13 @@
+{#- 관심 담기 하트: 로그인하면 누를 때마다 담기/빼기(user/<아이디>/likes), 로그아웃이면 로그인 안내 팝업 -#}
+{%- macro heart(css, product_id) -%}
+{%- if login_user -%}
+<button type="button" class="{{ css }}{% if product_id in liked %} is-liked{% endif %}" data-like="{{ product_id }}" aria-pressed="{{ 'true' if product_id in liked else 'false' }}" aria-label="관심 상품에 담기">
+{%- else -%}
+<a class="{{ css }}" href="#login-modal" aria-label="관심 상품에 담기">
+{%- endif -%}
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.2C19.5 15.4 12 20 12 20z" /></svg>
+{%- if login_user %}</button>{% else %}</a>{% endif -%}
+{%- endmacro -%}
 <!doctype html>
 <html lang="ko">
   <head>
@@ -8,6 +18,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/market-header.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/product-header.css') }}" />
     <script src="{{ url_for('static', filename='js/product-detail.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/product-like.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/catalog-account.js') }}" defer></script>
   </head>
   <body data-product-page="detail">
@@ -59,17 +70,7 @@
             <div class="pg-main">
               <img src="{{ images[0] | image_url }}" alt="{{ product.name }}" data-gallery-main />
               <span class="pg-count" data-gallery-count>1 / {{ images | length }}</span>
-              <a
-                class="pg-heart"
-                href="#login-modal"
-                aria-label="관심 상품에 담기"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.2C19.5 15.4 12 20 12 20z"
-                  />
-                </svg>
-              </a>
+              {{ heart("pg-heart", product.id) }}
             </div>
           </div>
 
@@ -134,23 +135,13 @@
             {% endif %}
 
             <div class="pg-buy">
-              <a
-                class="pg-icon-btn"
-                href="#login-modal"
-                aria-label="관심 상품에 담기"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.2C19.5 15.4 12 20 12 20z"
-                  />
-                </svg>
-              </a>
+              {{ heart("pg-icon-btn", product.id) }}
               {% if product.commission %}
               <a class="pg-btn pg-btn--outline pg-btn--lg" href="{{ links.commission }}">
                 커미션 신청하기
               </a>
               {% endif %}
-              <a class="pg-btn pg-btn--dark pg-btn--lg" href="#login-modal"
+              <a class="pg-btn pg-btn--dark pg-btn--lg" href="{{ '#buy-modal' if login_user else '#login-modal' }}"
                 >구매하기</a
               >
             </div>
@@ -254,15 +245,7 @@
                 <a href="{{ url_for('products.detail', product_id=item.id) }}" aria-label="{{ item.name }}">
                   <img src="{{ (item.images[0] if item.images else '') | image_url }}" alt="{{ item.name }}" loading="lazy" />
                 </a>
-                <a
-                  class="pg-heart"
-                  href="#login-modal"
-                  aria-label="관심 상품에 담기"
-                  ><svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.2C19.5 15.4 12 20 12 20z"
-                  />
-                </svg></a>
+                {{ heart("pg-heart", item.id) }}
               </div>
               <p class="pg-seller-id">@{{ item.seller_id }}</p>
               <p class="pg-item-name">{{ item.name }}</p>
@@ -301,6 +284,23 @@
             <div class="pg-modal-btns">
               <a class="pg-btn pg-btn--outline" href="#">취소</a>
               <a class="pg-btn pg-btn--dark" href="{{ login_url }}">로그인하기</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== 모달: 구매하기 (로그인했을 때) — 결제 기능은 아직 없음 ===== -->
+        <div class="pg-modal" id="buy-modal" role="dialog" aria-modal="true" aria-labelledby="buy-title">
+          <div class="pg-modal-box">
+            <a class="pg-modal-x" href="#" aria-label="닫기"
+              ><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#191919" stroke-width="2" stroke-linecap="round">
+                <path d="M1 1l10 10M11 1L1 11" /></svg
+            ></a>
+            <h2 id="buy-title">구매 기능은 준비 중이에요</h2>
+            <p>지금은 관심에 담아 두거나{% if product.commission %}, 커미션으로 원하는 디자인을 요청할 수 있어요.{% else %} 판매자의 다른 작품을 둘러볼 수 있어요.{% endif %}</p>
+            <div class="pg-modal-btns">
+              <a class="pg-btn pg-btn--outline" href="#">닫기</a>
+              {% if product.commission %}<a class="pg-btn pg-btn--dark" href="{{ links.commission }}">커미션 신청하기</a>
+              {% else %}<a class="pg-btn pg-btn--dark" href="/">상품 목록 보기</a>{% endif %}
             </div>
           </div>
         </div>
