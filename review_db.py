@@ -5,6 +5,7 @@
 - 리뷰 저장 위치:   review/<push로 자동 생성된 ID>
 - 뽑기권 저장 위치: user/<아이디>/roulette_tickets   (룰렛 파트와 같이 쓰는 값, 리뷰를 쓰면 +1)
 - 상품 정보 위치:   item/<상품 이름>                  (상품 파트가 저장한 값을 읽기만 함)
+- 리뷰 사진 위치:   item_images/<사진 ID>             (상품 사진과 같은 곳, 줄인 JPEG의 base64 문자열)
 
 상품은 상품 파트(feat/product-backend)와 같이 "상품 이름"으로 구분한다.
 예전 화면에서 쓰던 영문 ID(linen 등)로 들어와도 상품 이름으로 바꿔서 처리한다.
@@ -84,6 +85,25 @@ class ReviewDB:
             return None
         review = self.root.child("review").child(review_id).get()
         return review if isinstance(review, dict) else None
+
+    def update_review_photos(self, review_id, paths):
+        """리뷰의 사진 주소만 바꿈 (예전 사진을 item_images로 옮길 때, routes/review_migrate.py)"""
+        if not is_safe_key(review_id):
+            return False
+        self.root.child("review").child(review_id).update({"img_paths": paths})
+        return True
+
+    # ---------- 리뷰 사진 ----------
+    # 상품 사진과 같은 item_images/<사진 ID>에 줄인 JPEG의 base64 문자열로 저장
+    # (리뷰와 따로 두어서 리뷰 목록을 읽을 때 사진까지 내려받지 않음.
+    #  사진은 상품 파트의 /static/item-images/<사진 ID>.jpg 주소가 보여 줌)
+    def insert_item_images(self, images):
+        if images:
+            self.root.child("item_images").update(images)
+
+    def delete_item_images(self, image_ids):
+        if image_ids:
+            self.root.child("item_images").update({image_id: None for image_id in image_ids})
 
     def toggle_helpful(self, review_id, user_id):
         """도움돼요를 누르면 추가, 다시 누르면 취소. 누른 상태면 True를 돌려줌."""
