@@ -53,6 +53,11 @@
 - 거래 장소 지도는 카카오맵을 씁니다. 카카오 JavaScript SDK 도메인에 `http://127.0.0.1:5000`이 등록되어 있어야 합니다.
 - 테스트: `python -m unittest discover tests`
 
+## 리뷰 사진
+
+- 리뷰 사진도 상품 사진과 똑같이 `shrink_pictures`로 긴 쪽 1200px JPEG로 줄여 Firebase의 `item_images/<사진 ID>`에 저장하고, 리뷰의 `img_paths`에는 `static/item-images/<사진 ID>.jpg` 주소를 적습니다. 어느 팀원 컴퓨터에서 켜도 같은 사진이 보입니다.
+- 예전 방식(`static/uploads/review/…`)으로 저장되어 다른 팀원 컴퓨터에서 사진이 안 보이는 리뷰는, 그 리뷰를 쓴 컴퓨터에서 `python -m routes.review_migrate`로 확인한 뒤 `python -m routes.review_migrate --apply`로 Firebase `item_images`에 옮깁니다.
+
 ## 라이선스
 
 깃든마켓 기여자가 작성한 소스 코드는 [MIT 라이선스](LICENSE)로 배포합니다. 외부 저작물에는 원저작자의 이용 조건이 적용됩니다.

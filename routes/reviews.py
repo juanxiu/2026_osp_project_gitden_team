@@ -11,9 +11,12 @@ app.py에 아래 두 줄을 넣으면 연결됨.
     POST /submit_review                                   리뷰 저장
     GET  /view_review_detail/<리뷰ID>?photo=<번호>        리뷰 상세
     POST /reviews/<리뷰ID>/helpful                        도움돼요 누르기 / 취소
+
+사진은 상품 사진과 같은 방식으로 줄여서 Firebase item_images/<사진 ID>에 저장하고,
+리뷰에는 static/item-images/<사진 ID>.jpg 주소를 적는다. (사진은 routes/products.py가 보여 줌)
+그래서 어느 팀원 컴퓨터에서 켜도 같은 사진이 보인다.
 """
 import os
-import uuid
 from collections import Counter
 from datetime import datetime
 from math import ceil
@@ -22,6 +25,7 @@ from urllib.parse import quote
 from flask import Blueprint, current_app, jsonify, redirect, render_template, request, session, url_for
 
 from review_db import ReviewDB, legacy_id, product_key
+from routes.product_form import shrink_pictures  # 상품 사진과 같은 방법으로 줄여서 저장 (item_images)
 
 reviews_bp = Blueprint("reviews", __name__)
 DB = ReviewDB()
@@ -57,7 +61,6 @@ CONTENT_MIN, CONTENT_MAX = 20, 2000
 MAX_PHOTOS = 5
 MAX_PHOTO_BYTES = 5 * 1024 * 1024
 PHOTO_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
-UPLOAD_DIR = "uploads/review"  # static/ 아래 저장 위치
 
 PER_PAGE = 4
 FILTERS = {"all", "photo", "5", "4", "low"}
@@ -300,19 +303,6 @@ def read_photos(errors):
     return files
 
 
-def save_photos(files):
-    """사진을 static/uploads/review/에 겹치지 않는 이름으로 저장하고, 경로 목록을 돌려줌."""
-    folder = os.path.join(current_app.static_folder, UPLOAD_DIR)
-    os.makedirs(folder, exist_ok=True)
-    paths = []
-    for f in files:
-        ext = f.filename.rsplit(".", 1)[-1].lower()
-        name = f"{uuid.uuid4().hex}.{ext}"
-        f.save(os.path.join(folder, name))
-        paths.append(f"{UPLOAD_DIR}/{name}")
-    return paths
-
-
 @reviews_bp.route("/submit_review", methods=["POST"])
 def submit_review():
     product_id = product_key(request.form.get("product_id"))
@@ -351,21 +341,35 @@ def submit_review():
     elif len(form["content"]) > CONTENT_MAX:
         errors["content"] = f"리뷰 내용은 {CONTENT_MAX:,}자까지 쓸 수 있어요."
     photos = read_photos(errors)
+    images, img_paths = {}, []
+    if photos and not errors:
+        try:
+            images, img_paths = shrink_pictures(photos)  # 상품 사진과 같은 방식, 주소는 static/item-images/<ID>.jpg
+        except ValueError as error:  # 커미션 화면과 같은 안내 ("<파일 이름> 파일을 사진으로 읽을 수 없어요.")
+            errors["photos"] = str(error)
 
     if errors:
         return render_write(product, form, errors, status=400)
 
-    review_id = DB.insert_review({
-        "product_id": product_id,
-        "user_id": user_id,
-        "rating": int(form["rating"]),
-        "detail": {name: form[name] for name, _, _ in DETAIL_OPTIONS},
-        "keywords": form["keywords"],
-        "title": form["title"],
-        "content": form["content"],
-        "img_paths": save_photos(photos),
-        "created_at": datetime.now().isoformat(timespec="seconds"),
-    })
+    # 사진을 먼저 Firebase에 넣고, 리뷰 저장에 실패하면 넣은 사진을 지움 (사진이 없으면 DB를 건드리지 않음)
+    if images:
+        DB.insert_item_images(images)
+    try:
+        review_id = DB.insert_review({
+            "product_id": product_id,
+            "user_id": user_id,
+            "rating": int(form["rating"]),
+            "detail": {name: form[name] for name, _, _ in DETAIL_OPTIONS},
+            "keywords": form["keywords"],
+            "title": form["title"],
+            "content": form["content"],
+            "img_paths": img_paths,
+            "created_at": datetime.now().isoformat(timespec="seconds"),
+        })
+    except Exception:
+        if images:
+            DB.delete_item_images(list(images))
+        raise
     DB.give_ticket(user_id)  # 리뷰 미션 보상: 룰렛 뽑기권 1장
 
     # 저장 후에는 다른 주소로 보내서(새로고침해도 다시 저장되지 않게) 완료 모달을 띄움.
