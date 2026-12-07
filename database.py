@@ -109,6 +109,13 @@ class DBhandler:
             return None
         return self.db.child("item_images").child(image_id).get()
 
+    def update_item_photos(self, name, paths):
+        """상품의 사진 주소만 바꾼다. (예전 사진을 item_images로 옮길 때, routes/product_migrate.py)"""
+        if not is_valid_key(name) or not paths:
+            return False
+        self.db.child("item").child(name).update({"img_path": paths[0], "img_paths": paths})
+        return True
+
     def delete_item_images(self, image_ids):
         if image_ids:
             self.db.child("item_images").update({image_id: None for image_id in image_ids})
