@@ -274,7 +274,7 @@ CATALOG_SECTIONS = [
 ]
 
 
-def catalog_sections(args):
+def catalog_sections(args, liked=frozenset()):
     """상품 목록 화면의 묶음들. args의 desk=2, bag=3처럼 묶음마다 페이지 번호를 받는다."""
     try:
         newest = _all_products()
@@ -304,7 +304,7 @@ def catalog_sections(args):
 
         sections.append(dict(
             section,
-            products=[_catalog_card(product) for product in products[start:start + CATALOG_PAGE_SIZE]],
+            products=[_catalog_card(product, liked) for product in products[start:start + CATALOG_PAGE_SIZE]],
             page=page,
             pages=[{"number": n, "url": page_url(n)} for n in range(1, page_count + 1)],
             next_url=page_url(page + 1) if page < page_count else None,
@@ -319,13 +319,25 @@ def _page_number(value):
         return 1
 
 
-def _catalog_card(product):
+def liked_ids():
+    user_id = session.get(SESSION_USER_KEY)
+    if not user_id:
+        return set()
+    try:
+        return set(DB.get_likes(user_id))
+    except Exception:
+        current_app.logger.exception("찜 목록을 불러오지 못했어요.")
+        return set()
+
+
+def _catalog_card(product, liked=frozenset()):
     return {
         "name": product["name"],
         "seller": product["seller_id"],
         "price": product.get("price"),
         "image": product["images"][0] if product["images"] else "",
         "url": url_for("products.detail", product_id=product["id"]),
+        "liked": product["id"] in liked,
     }
 
 

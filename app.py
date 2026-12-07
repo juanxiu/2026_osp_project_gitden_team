@@ -6,7 +6,7 @@ from routes.commission import commission_bp
 from routes.roulette import roulette_bp
 from routes.reviews import reviews_bp
 from routes.auth import auth_bp
-from routes.products import catalog_sections, products_bp
+from routes.products import catalog_sections, liked_ids, products_bp
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
@@ -31,10 +31,12 @@ TEAM_FILE_EXTENSIONS = {".html", ".css", ".js", ".svg", ".png", ".jpg", ".jpeg",
 
 @app.route("/")
 def index():
+    liked = liked_ids()
     response = make_response(render_template(
         "product_list.html",
         show_signup_gift=session.pop("show_signup_gift", False),
-        sections=catalog_sections(request.args),  # 상품 묶음 (상품 파트)
+        sections=catalog_sections(request.args, liked),  # 상품 묶음 (상품 파트)
+        liked=liked,
     ))
     response.cache_control.no_store = True
     return response
